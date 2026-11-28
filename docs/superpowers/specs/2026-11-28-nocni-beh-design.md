@@ -1,6 +1,6 @@
 # Spec: skill `nocni-beh`
 
-**Stav:** návrh ke schválení · **Zdroj:** `docs/handover/2026-11-28-nocni-beh-navrh.md` (sekce 3, rozhodnutí schválená uživatelem) · **Cílová verze:** 0.9.0
+**Stav:** schváleno 2026-11-28 · **Zdroj:** `docs/handover/2026-11-28-nocni-beh-navrh.md` (sekce 3, rozhodnutí schválená uživatelem) · **Cílová verze:** 0.9.0
 
 ## 1. Záměr a proč
 Uživatel chce, aby práce běžela i v noci, kdy u počítače není. Dnes každá session dřív nebo později čeká na „ano“: na bránu, na otázku, na návrh handoveru. Taky se zastaví na resetu limitu. Ráno je pak hotovo málo.
