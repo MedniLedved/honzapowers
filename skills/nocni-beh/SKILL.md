@@ -22,11 +22,11 @@ The path in the start or wake-up text is the authority, not "the newest handover
 ## Fixed night rules (run mode)
 - The preparation's approval replaces the user's yes. Anything not in it is a gate.
 - **Never wait for an answer.** Write the question with a default proposal; a task that depends on it is blocked. "The user wanted as much done as possible" never justifies deciding a question that belongs to the user.
-- Proposals that would wait for the user (restart or `/clear`, a handover, the `handover` skill, the `session-start` hook note) are only recorded as questions; then continue. The `user-prompt-submit` hook note about the context threshold needs nothing at night: the relay after each finished task (`beh.md`) keeps the context small, and no handover file is created.
-- A rejected action is a gate (permission, hook, server): never work around it. A rejected push ends the run (`beh.md`); any other rejected action is recorded and stops only what needs it.
+- Proposals that would wait for the user (restart or `/clear`, a handover, the `handover` skill, the `session-start` hook note) are only recorded as questions; then continue. The `user-prompt-submit` context-threshold note needs nothing at night: the relay (`beh.md`) keeps the context small; without relay just continue. No handover file.
+- A rejected action is a gate (permission, hook, server): never work around it. A push rejected for another reason than non-fast-forward ends the run (`beh.md`); a non-fast-forward rejection ends only this session; any other rejected action is recorded and stops only what needs it.
 - G1 (new credential, destructive operation, production, push to a shared or default branch other than the output branch) stops only that task and the tasks that depend on it. Dependent tasks stay blocked even "locally" or "with mocks". Other tasks continue.
-- After two failed fixes of the same error, write a question and take the next task.
-- **stop-loss:** two blocked tasks in a row end the whole run. Count only tasks you started; a task blocked merely because it depends on a blocked task is skipped and does not count, so an independent task still runs.
+- After two failed fixes of the same error, write a question and take the next task. Count attempts in `Pokusy o opravu` in the state, never in memory (each relay starts a fresh session); empty is 0, reset when the task leaves the loop.
+- **stop-loss:** two blocked tasks in a row end the whole run. Count them in `Zablokované po sobě` (empty is 0; a done or `čeká na CI` task resets it). Count only tasks you started; a task blocked merely because it depends on a blocked task is skipped and does not count, so an independent task still runs.
 - The diff may change only files named by the queued plans, the queued plan files themselves (ticks, `**Stav provedení:**`), plus the night file. Anything else is a gate.
 - Fix a red CI caused by your own change; each attempt counts toward the two-attempt limit.
 - In the night run, never create a scheduled task. Only fire the one from the preparation (`fire_trigger`) and disable it at the end.

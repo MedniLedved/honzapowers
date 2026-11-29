@@ -228,9 +228,9 @@ for f in skills/skilly-kdy-ktery/SKILL.md docs/pouziti.md README.md; do
 done
 # pre-done before merge: relay after each finished task (hook note never comes at night), I4 everywhere,
 # end-of-run conditions, lock push by reason, fire rejection kept, empty initial state, minors, three-hour staleness
-has_all beh.md "After each finished task" "If the fire is rejected, retake the lock" "a push rejected for another reason" \
+has_all beh.md "If the fire is rejected, retake the lock" "a push rejected for another reason" \
   "commit and push the released lock" "never \`Poslední zápis\`" "git fetch --unshallow" "except the foreign-commit check"
-has_all SKILL.md "A rejected push ends the run" "keeps the context small"
+has_all SKILL.md "keeps the context small"
 has_all priprava.md "empty \`Aktivní session\`, \`Poslední zápis\` and \`Poslední probuzení\`" "Wait up to 15 minutes" "leave \`ID naplánované úlohy\` empty"
 e="$(sed -n '/^## End of the run/,/^1\./p' "$N/beh.md")"
 printf '%s' "$e" | grep -qF 'a foreign commit' && printf '%s' "$e" | grep -qF 'rejected for another reason' && pass "nocni-beh beh.md: end of run lists every ending" || fail "nocni-beh beh.md: end of run misses an ending"
@@ -242,6 +242,18 @@ printf '%s' "$e" | grep -qF 'a foreign commit' && printf '%s' "$e" | grep -qF 'r
   && pass "nocni-beh spec: in sync with the skill" || fail "nocni-beh spec: lags behind the skill"
 ! grep -qF 'poznámku hooku o prahu kontextu' "$REPO_ROOT/CHANGELOG.md" && grep -qF 'po každém dokončeném úkolu' "$REPO_ROOT/README.md" && grep -qF 'po každém dokončeném úkolu' "$REPO_ROOT/docs/pouziti.md" \
   && pass "nocni-beh: user docs describe the relay" || fail "nocni-beh: user docs describe the old relay"
+# re-review of the relay fix: non-fast-forward exception, finished task defined, limits survive the relay, minors
+has_all SKILL.md "A push rejected for another reason than non-fast-forward ends the run" "\`Pokusy o opravu\`" "\`Zablokované po sobě\`" "never in memory"
+has_all beh.md "After each task leaves the loop" "continue without relay for the rest of this session" "no recovery" "git rev-parse --is-shallow-repository" \
+  "a session from \`create_new_session_on_fire\` gets a single prompt" "\`Zablokované po sobě\`"
+has_all sablona.md "**Pokusy o opravu:**" "**Zablokované po sobě:**"
+has_all priprava.md "set the state to \`skončeno\` (reason „noc se nespustila“)" "write \`Štafeta: ano\`" "commit and push them on the output branch"
+has_all rano.md "a scheduled task exists without an ID" "the scheduled task's last run"
+! grep -qF 'A rejected push ends the run' "$N/SKILL.md" && pass "nocni-beh SKILL.md: non-fast-forward does not end the run" || fail "nocni-beh SKILL.md: any rejected push ends the run"
+! grep -qF 'After each finished task' "$N/beh.md" && pass "nocni-beh beh.md: relay after a task leaves the loop" || fail "nocni-beh beh.md: relay needs an undefined finished task"
+for w in "Push odmítnutý z jiného důvodu než non-fast-forward ukončí běh" "Pokusy o opravu" "is-shallow-repository" "15 minut" "poslední zápis a poslední probuzení prázdné" "úloha bez ID"; do
+  grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
+done
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" "$S" >/dev/null && ! grep -q "569k" "$S" && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
 
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"

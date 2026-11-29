@@ -37,6 +37,8 @@ Příkazy projektu, které musí být zelené, než je úkol hotový (zadá př�
 - **Aktivní session:** <prázdné, nebo ID session>
 - **Poslední zápis:** <RRRR-MM-DD HH:MM, časové pásmo>
 - **Poslední probuzení:** <RRRR-MM-DD HH:MM, časové pásmo>
+- **Pokusy o opravu:** <úkol a chyba: počet, nebo prázdné>
+- **Zablokované po sobě:** <0 nebo 1>
 - **Další krok:** <úkol a krok>
 
 ### Hotovo s důkazem
