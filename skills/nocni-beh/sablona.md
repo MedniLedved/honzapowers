@@ -7,7 +7,7 @@ Noční soubor je zároveň handover. Pravidla noci se v noci nemění; přepisu
 - **Draft PR:** <odkaz, doplní noční session při prvním pushi>
 - **Model a úsilí:** <model>, <úsilí>
 - **Konec nejpozději:** <RRRR-MM-DD HH:MM, časové pásmo>
-- **Začátek nejdříve:** <čas, nebo „hned“>
+- **Začátek nejdříve:** <RRRR-MM-DD HH:MM, časové pásmo, nebo „hned“>
 - **ID naplánované úlohy:** <trig_…> · **Štafeta:** ano / ne
 - **Notifikace na telefon:** ano / ne
 

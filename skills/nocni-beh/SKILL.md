@@ -8,14 +8,16 @@ description: Use when the user wants to prepare work that runs unattended overni
 One skill, three modes. The **night file** (`docs/handover/YYYY-MM-DD-nocni-beh-<topic>.md`) is the single source of truth and is also the handover. Nothing depends on conversation memory.
 
 ## Pick the mode
-Always `git fetch` and read the night file's state on the output branch (`Výstupní větev`); the copy on the preparation branch keeps the initial state and is stale.
+When a night file exists, always `git fetch` and read the night file's state on the output branch: the one in the start or wake-up text, else `Výstupní větev` from `Pravidla noci` of the preparation-branch copy (the rules never change). That copy keeps the initial state and is stale.
+
+**Last activity** is the later of `Poslední zápis` and `Poslední probuzení`; both empty means the night has not woken yet, which is not an interruption. Before `Začátek nejdříve` a night is never interrupted: it is waiting.
 0. The scheduled task's wake-up text, not a message from the user, names a night file that is `skončeno` → end at once without writing (a task the night could not disable). The same when there is no night file on the output branch (a broken setup). Never fall through to preparation without the user. A user asking about a finished night goes to 2.
 1. A start or wake-up text names `honzapowers:nocni-beh` and a night file whose state is `běží` → **run**: read `${CLAUDE_SKILL_DIR}/beh.md`.
-2. The night file is `skončeno`, or `běží` with the last write older than two hours (an interrupted night), and the user asks for the result or starts the day → **morning**: read `${CLAUDE_SKILL_DIR}/rano.md`.
-3. The user writes while the night file is `běží` with the last write within two hours → the night is still running: tell the user „noc ještě běží“ with the last write and the next step from `Stav`. Do not prepare, never take the lock, change nothing.
+2. The night file is `skončeno`, or `běží` with the last activity older than two hours (an interrupted night), and the user asks for the result or starts the day → **morning**: read `${CLAUDE_SKILL_DIR}/rano.md`.
+3. The user writes while the night file is `běží` with the last activity within two hours, or before `Začátek nejdříve` → the night is still running: tell the user „noc ještě běží“ with the last write and the next step from `Stav`. Do not prepare, never take the lock, change nothing.
 4. Otherwise (the user wants to prepare night work) → **preparation**: read `${CLAUDE_SKILL_DIR}/priprava.md` and fill the night file from `${CLAUDE_SKILL_DIR}/sablona.md`.
 
-The path in the start or wake-up text is the authority, not "the newest handover" from `session-start`. If no text names a path and the newest night file is `běží` but its last write is older than two hours, treat it as an interrupted run: in morning mode record it as a risk; never resume the run yourself.
+The path in the start or wake-up text is the authority, not "the newest handover" from `session-start`. If no text names a path and the newest night file is `běží` but its last activity is older than two hours, treat it as an interrupted run: in morning mode record it as a risk; never resume the run yourself.
 
 ## Fixed night rules (run mode)
 - The preparation's approval replaces the user's yes. Anything not in it is a gate.

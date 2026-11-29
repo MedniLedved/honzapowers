@@ -20,7 +20,7 @@
 - Odkaz na osobní pravidlo X1 ze skillu odstraněn (AGENTS.md).
 
 ## 4. Otevřené body a brány
-**A. Nálezy posledního `pre-done` (diff `14a6849..d6bcbd9`), zatím neopravené:**
+**A. Nálezy posledního `pre-done` (diff `14a6849..d6bcbd9`). Opraveno 2026-11-29 i s testy: A1–A8 v `60c43c2`. Kolo revize nad opravami (Sonnet) našlo 3 Important a 4 Minor; všechny opravené v dalším commitu (poslední aktivita, čekající noc, cizí commity, spec v souladu).**
 1. *Critical* – `skills/nocni-beh/rano.md:1` (a `SKILL.md` body 0–2): neříká, že ráno se noční soubor čte a zapisuje **na výstupní větvi**; kopie na větvi přípravy je zastaralá.
 2. *Important* – `priprava.md` krok 7: zápis ID úlohy bez větve → dvě kopie nočního souboru. Zapisovat na výstupní větev.
 3. *Important* – přerušená noc ráno: `rano.md` ji nezmiňuje a nevypne plánovanou úlohu (ta může noc obnovit).

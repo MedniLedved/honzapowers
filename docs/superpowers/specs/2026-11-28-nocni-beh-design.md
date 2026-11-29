@@ -72,10 +72,12 @@ skills/nocni-beh/
 ```
 **Rozpoznání režimu** (návrh, volba builderu jen ve formulaci):
 - startovní nebo probouzecí text jmenuje `honzapowers:nocni-beh` a cestu k nočnímu souboru, jehož stav je „běží“ → **běh**;
-- noční soubor je ve stavu „skončeno“ a uživatel se ptá na výsledek nebo začíná den → **ráno**;
+- noční soubor je ve stavu „skončeno“, nebo „běží“ s poslední aktivitou (pozdější z „poslední zápis“ a „poslední probuzení“) starší než dvě hodiny, a uživatel se ptá na výsledek nebo začíná den → **ráno**;
+- uživatel píše, noční soubor je „běží“ s poslední aktivitou do dvou hodin nebo před „začátkem nejdříve“ → hlásí „noc ještě běží“, nic nepřipravuje ani nemění;
+- stav se vždy čte z nočního souboru na výstupní větvi; kopie na větvi přípravy je zastaralá;
 - jinak (uživatel chce připravit noční práci) → **příprava**.
 
-Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „nejnovější handover“ z `session-start`. Když text cestu nejmenuje a nejnovější noční soubor je „běží“, ale jeho poslední zápis je starší než dvě hodiny, skill ho bere jako přerušený běh. V režimu ráno to zapíše jako riziko a běh sám neobnovuje. *(moje volba)*
+Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „nejnovější handover“ z `session-start`. Když text cestu nejmenuje a nejnovější noční soubor je „běží“, ale jeho poslední aktivita je starší než dvě hodiny, skill ho bere jako přerušený běh. V režimu ráno to zapíše jako riziko a běh sám neobnovuje. *(moje volba)*
 
 ## 6. Režimy
 ### 6.1 Příprava
@@ -93,9 +95,9 @@ Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „ne
 7. Založí **hodinovou úlohu** (v cloudu), jen na výslovnou větu uživatele z bodu 5 nebo přes jeho potvrzení nástroje:
    - typ „při každém spuštění nová session“ (`create_new_session_on_fire`), model podle bodu 5;
    - probouzecí text jmenuje `honzapowers:nocni-beh`, cestu k nočnímu souboru, větev přípravy a výstupní větev;
-   - ID úlohy zapíše do Pravidel noci, commitne a pushne.
-8. Úlohu **hned jednou spustí** (`fire_trigger`), dokud je uživatel u toho, a ověří, že nová session má repo a umí pushnout na výstupní větev: na výstupní větvi se objeví commit se zámkem (`git fetch`). Toto spuštění je zároveň start noci; před „začátkem nejdříve“ session jen zapíše ověření a skončí. *(moje volba)*
-   - **Náhradní cesta**, když příprava úlohu založit nesmí: noční session přes `create_session` (z větve přípravy, `outcome_branch`, režim `auto`, model a úsilí podle bodu 5) a úloha do ní (`persistent_session_id`), bez štafety. Do Pravidel noci zapíše „štafeta: ne“.
+   - ID úlohy zapíše do Pravidel noci na výstupní větvi, commitne a pushne tam.
+8. Úlohu **hned jednou spustí** (`fire_trigger`), dokud je uživatel u toho, a ověří, že nová session má repo a umí pushnout na výstupní větev: na výstupní větvi se objeví commit nové session (`git fetch`): zámek, nebo před „začátkem nejdříve“ záznam probuzení. Toto spuštění je zároveň start noci; před „začátkem nejdříve“ session jen zapíše ověření a skončí. *(moje volba)*
+   - **Náhradní cesta**, když příprava úlohu založit nesmí: noční session přes `create_session` (z větve přípravy, `outcome_branch`, režim `auto`, model a úsilí podle bodu 5) a úloha do ní (`persistent_session_id`), bez štafety. Do Pravidel noci na výstupní větvi zapíše „štafeta: ne“ a ID úlohy.
    - Když nepovolí ani to, vypíše uživateli text a frekvenci úlohy k ručnímu založení ve webu.
    - Mimo cloud vypíše startovní prompt k vložení a skončí.
 
@@ -146,7 +148,7 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 - Pravidla noci se v noci nemění; přepisuje se jen Stav.
 
 ### 6.4 Ráno
-1. Přečte noční soubor, ověří stav draft PR a CI (pomocí GitHub nástrojů).
+1. Přečte noční soubor na výstupní větvi (kopie na větvi přípravy je zastaralá), ověří stav draft PR a CI (pomocí GitHub nástrojů). Přerušenou noc ukončí: nejdřív vypne plánovanou úlohu, pak zapíše stav „skončeno“ (přerušená noc) a pushne; nevypnutá úloha je první rozhodnutí.
 2. Vypíše ranní shrnutí: 3 věty, tabulku hotovo / rozpracováno / zablokováno, a **očíslovaná rozhodnutí** seřazená podle naléhavosti, každé s výchozím návrhem. Mezi rozhodnutí patří i úkoly „čeká na CI“ podle aktuální CI a nevypnutá úloha.
 3. Předloží **kandidáty na poznatek** ke schválení; schválené zapíše jen tam, kam patří podle pravidel projektu.
 4. Odpovědi uživatele propíše do plánů (a do nočního souboru jako uzavřené).

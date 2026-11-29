@@ -175,7 +175,7 @@ has_all priprava.md "Fire that task once too"
 # code review: night file lives on the output branch, lock holds, latest end time asked, interrupted night in the morning
 has_all beh.md "switch to the output branch and read the night file there" "refresh \`Poslední zápis\` with every commit" "If the lock push is rejected, end without writing" "this session still holds the lock" "\`Zakázané\`"
 has_all priprava.md "create the output branch from the preparation branch" "latest end time with time zone" "effort cannot be set on a scheduled task"
-has_all SKILL.md "no night file on the output branch" "or \`běží\` with the last write older than two hours" "plus the night file"
+has_all SKILL.md "no night file on the output branch" "or \`běží\` with the last activity older than two hours" "plus the night file"
 has_all rano.md "numbered decisions ordered by urgency, each with a default proposal" "Decisions include tasks marked \`čeká na CI\`"
 # pre-done round 3: morning on the output branch, task ID on the output branch, interrupted night stopped,
 # night still running, latest end in the loop, time checks before the lock, rejected push, session identity
@@ -187,6 +187,16 @@ t="$(grep -n 'Time checks' "$N/beh.md" | head -1 | cut -d: -f1)"; l="$(grep -n '
 [ -n "$t" ] && [ -n "$l" ] && [ "$t" -lt "$l" ] && pass "nocni-beh beh.md: time checks before the lock" || fail "nocni-beh beh.md: time checks not before the lock"
 sed -n '/^### 6.2/,/^### 6.3/p' "$REPO_ROOT/docs/superpowers/specs/2026-11-28-nocni-beh-design.md" | grep -qF 'poslední zápis“ (čas s časovým pásmem' \
   && pass "nocni-beh spec 6.2: last write matches section 7" || fail "nocni-beh spec 6.2: last write differs from section 7"
+# review of round 3: age from the last activity, waiting night not interrupted, foreign commits, spec in sync
+has_all SKILL.md "later of \`Poslední zápis\` and \`Poslední probuzení\`" "Before \`Začátek nejdříve\` a night is never interrupted" "When a night file exists"
+has_all rano.md "last activity older than two hours"
+has_all beh.md "rejected as non-fast-forward" "is foreign" "the only push without the lock"
+has_all priprava.md "Write its ID into \`Pravidla noci\` on the output branch too"
+grep -qF '**Začátek nejdříve:** <RRRR-MM-DD HH:MM, časové pásmo' "$N/sablona.md" && pass "nocni-beh sablona.md: earliest start with date and time zone" || fail "nocni-beh sablona.md: earliest start without date or time zone"
+S="$REPO_ROOT/docs/superpowers/specs/2026-11-28-nocni-beh-design.md"
+for w in "noc ještě běží" "ID úlohy zapíše do Pravidel noci na výstupní větvi" "nebo před „začátkem nejdříve“ záznam probuzení" "Přerušenou noc ukončí"; do
+  grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
+done
 sed -n '/^## Stav/,$p' "$N/sablona.md" | grep -q '^### Kandidáti na poznatek' && pass "nocni-beh sablona.md: lesson candidates inside Stav" || fail "nocni-beh sablona.md: lesson candidates outside Stav"
 ! grep -rq 'X1' "$N" && pass "nocni-beh: no personal rule reference" || fail "nocni-beh: names a personal rule"
 z="$(grep -n '^0\. ' "$N/SKILL.md" | cut -d: -f1)"; o="$(grep -n '^1\. ' "$N/SKILL.md" | cut -d: -f1)"
