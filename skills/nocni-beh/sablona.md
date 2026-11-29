@@ -38,8 +38,8 @@ Příkazy projektu, které musí být zelené, než je úkol hotový (zadá př�
 - **Poslední zápis:** <RRRR-MM-DD HH:MM, časové pásmo>
 - **Poslední probuzení:** <RRRR-MM-DD HH:MM, časové pásmo>
 - **Pokusy o opravu:** <úkol a chyba: počet, nebo prázdné>
-- **Zablokované po sobě:** <0 nebo 1>
-- **Další krok:** <úkol a krok>
+- **Zablokované po sobě:** <0, 1 nebo 2>
+- **Další krok:** <úkol a krok, nebo úkol a „nezačato“>
 
 ### Hotovo s důkazem
 | Úkol | Příkaz a výsledek | Commit | CI |

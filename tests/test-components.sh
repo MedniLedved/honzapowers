@@ -228,7 +228,7 @@ for f in skills/skilly-kdy-ktery/SKILL.md docs/pouziti.md README.md; do
 done
 # pre-done before merge: relay after each finished task (hook note never comes at night), I4 everywhere,
 # end-of-run conditions, lock push by reason, fire rejection kept, empty initial state, minors, three-hour staleness
-has_all beh.md "If the fire is rejected, retake the lock" "a push rejected for another reason" \
+has_all beh.md "If the fire is rejected, retake the lock" "A push rejected for another reason (permission, hook) is a rejected action" \
   "commit and push the released lock" "never \`Poslední zápis\`" "git fetch --unshallow" "except the foreign-commit check"
 has_all SKILL.md "keeps the context small"
 has_all priprava.md "empty \`Aktivní session\`, \`Poslední zápis\` and \`Poslední probuzení\`" "Wait up to 15 minutes" "leave \`ID naplánované úlohy\` empty"
@@ -248,12 +248,27 @@ has_all beh.md "After each task leaves the loop" "continue without relay for the
   "a session from \`create_new_session_on_fire\` gets a single prompt" "\`Zablokované po sobě\`"
 has_all sablona.md "**Pokusy o opravu:**" "**Zablokované po sobě:**"
 has_all priprava.md "set the state to \`skončeno\` (reason „noc se nespustila“)" "write \`Štafeta: ano\`" "commit and push them on the output branch"
-has_all rano.md "a scheduled task exists without an ID" "the scheduled task's last run"
+has_all rano.md "the scheduled task's last run"
 ! grep -qF 'A rejected push ends the run' "$N/SKILL.md" && pass "nocni-beh SKILL.md: non-fast-forward does not end the run" || fail "nocni-beh SKILL.md: any rejected push ends the run"
 ! grep -qF 'After each finished task' "$N/beh.md" && pass "nocni-beh beh.md: relay after a task leaves the loop" || fail "nocni-beh beh.md: relay needs an undefined finished task"
 for w in "Push odmítnutý z jiného důvodu než non-fast-forward ukončí běh" "Pokusy o opravu" "is-shallow-repository" "15 minut" "poslední zápis a poslední probuzení prázdné" "úloha bez ID"; do
   grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
 done
+# pre-done over the relay fixes: stop-loss before the relay, lock push without the lock, counters survive interruptions,
+# red work of a blocked task, unshallow failure, every run ending listed, unstarted next step, morning without a task, restart
+r="$(sed -n '/^## Hand-off/,/^## End of the run/p' "$N/beh.md")"
+for w in "the stop-loss has not hit" "unverified changes of a blocked task go into \`git stash\`" "if the lock is still released" "the other session continues the night"; do
+  printf '%s' "$r" | grep -qF -- "$w" && pass "nocni-beh beh.md relay: '$w'" || fail "nocni-beh beh.md relay: no '$w'"
+done
+has_all beh.md "disable the scheduled task and end, as before the earliest start" "commit and push the night file alone before each fix attempt" \
+  "removed only when its task is done" "If \`git fetch --unshallow\` fails" "\`Zablokované po sobě\` is 2" "names a started piece (not „nezačato“)" \
+  "or another step sends the run there" "disable the scheduled task and end (nothing can be recorded"
+has_all sablona.md "<0, 1 nebo 2>" "„nezačato“"
+has_all priprava.md "a new night file and a new output branch" "a late session took the lock" "hand-created task without an ID"
+has_all rano.md "risks name a hand-created task without an ID" "interrupted or never started"
+has_all SKILL.md "Count attempts in \`Pokusy o opravu\` in the state, never in memory (see \`beh.md\`)"
+! grep -qF 'Štafeta při velkém kontextu' "$S" && grep -qF 'hotový úkol nebo úkol „čeká na CI“ ho nuluje' "$S" && grep -qF 'záznam zmizí, až je jeho úkol hotový' "$S" \
+  && pass "nocni-beh spec: counters and relay heading in sync" || fail "nocni-beh spec: counters or relay heading lag"
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" "$S" >/dev/null && ! grep -q "569k" "$S" && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
 
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"

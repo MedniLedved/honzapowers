@@ -55,7 +55,7 @@ Plus: nejlevnější. Minus: policy má rozpočet 3 200 znaků a mění se jen v
 - Hodinovou úlohu **zakládá příprava ve dne** (2026-11-29, nahrazuje „příprava založí session přes `create_session`“ a „úlohu zakládá noční session do sebe“). Typ „při každém spuštění nová session“ (`create_new_session_on_fire`). Důvod: v noci zakládání úlohy zamítá klasifikátor a ve dne ho uživatel potvrdí.
 - Noční soubor **je zároveň handover**. Důvod: jeden zdroj pravdy; `session-start` ho najde sám.
 
-**Štafeta při velkém kontextu** (rozhodl uživatel 2026-11-29):
+**Štafeta: čerstvá session po každém úkolu** (rozhodl uživatel 2026-11-29):
 - **A. Hodinová úloha s novou session při každém spuštění + zámek v nočním souboru** *(zvoleno)*. Každé spuštění začne s čerstvým kontextem; zámek brání dvěma sessions naráz; předání je `fire_trigger`.
 - **B. Nástupce přes `create_session` z noční session.** Zamítnuto: zakládání v noci zamítá klasifikátor a existující úlohu nejde přesměrovat na nástupce.
 - **C. Spoléhat na kompakci.** Zamítnuto: kontext a cena rostou dál, kompakce ztrácí detail a varování hooku běh nezastaví.
@@ -111,13 +111,13 @@ Každé spuštění úlohy je **nová session s čerstvým kontextem**. **Zdroje
 2. **Kontrola času** před zámkem a obnovou: před „začátkem nejdříve“ session zámek nebere, nic neobnovuje, zapíše jen „poslední probuzení“ (ne „poslední zápis“) a skončí (push odmítnutý z jiného důvodu než non-fast-forward → vypne úlohu a skončí); po „konci nejpozději“ vezme zámek, obnovu kromě kontroly cizích commitů přeskočí (necommitnuté změny do `git stash`, v rizicích jako nejspíš ztracené) a jde rovnou na konec běhu.
 3. **Zámek:** Stav má „aktivní session“ (ID session) a „poslední zápis“ (čas s časovým pásmem; aktualizuje se s každým commitem noci).
    - Zámek čerstvý (poslední zápis do 70 minut) a drží ho jiná session → session hned skončí, nic nezapíše; drží-li ho tatáž session (náhradní cesta), pokračuje.
-   - Zámek starší nebo uvolněný → session ho převezme (zapíše sebe a čas, commit a push) a obnoví stav podle bodu 4. Push zámku odmítnutý jako non-fast-forward → skončí bez zápisu; odmítnutý z jiného důvodu → jako odmítnutý push (konec běhu).
+   - Zámek starší nebo uvolněný → session ho převezme (zapíše sebe a čas, commit a push) a obnoví stav podle bodu 4. Push zámku odmítnutý jako non-fast-forward → skončí bez zápisu; odmítnutý z jiného důvodu → vypne úlohu a skončí (bez zámku nejde nic zapsat).
 4. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika) jako nejspíš ztracené v novém kontejneru. Ověří stav „čeká na CI“ z minula. Commit noci, který nemění noční soubor, je cizí (hledá se jen od commitu, který noční soubor přidal; u mělkého klonu podle `git rev-parse --is-shallow-repository` nejdřív `git fetch --unshallow`; když se commit nenajde, zapíše riziko a jde na konec běhu): zapíše ho do rizik a jde na konec běhu.
 5. Zapíše „poslední probuzení“ a pokračuje smyčkou.
 
 Noc úlohy **nezakládá**. Bez štafety (náhradní cesta z 6.1) je jedna session s úlohou do ní a zámek jen chrání před souběhem. Bez úlohy vůbec jede jedna session do resetu limitu; ráno se vypíše rozpracované. *(moje volba)*
 
-**Předání (štafeta).** Session z `create_new_session_on_fire` dostane jediný prompt, takže poznámka hooku `user-prompt-submit` o prahu kontextu během její práce nepřijde. Session proto předává po každém dokončeném úkolu, přesněji po každém úkolu, který opustí smyčku (hotovo, „čeká na CI“, zablokovaný), když ve frontě zbývá úkol a „konec nejpozději“ neuplynul: práce je commitnutá a pushnutá, Stav zapsaný (další krok, pokusy o opravu, zablokované po sobě) → uvolnit zámek (commit a push) → spustit úlohu (`fire_trigger`) → skončit. Když se spuštění odmítne, session si zámek vezme zpět bez obnovy (jen když je stále uvolněný), zapíše odmítnutí do rizik, commitne a pushne a do konce session pokračuje bez štafety. Bez štafety pokračuje dalším úkolem v téže session. *(rozhodnutí uživatele 2026-11-29)*
+**Předání (štafeta).** Session z `create_new_session_on_fire` dostane jediný prompt, takže poznámka hooku `user-prompt-submit` o prahu kontextu během její práce nepřijde. Session proto předává po každém dokončeném úkolu, přesněji po každém úkolu, který opustí smyčku (hotovo, „čeká na CI“, zablokovaný), když ve frontě zbývá úkol, „konec nejpozději“ neuplynul a nezasáhl stop-loss: ověřená práce je commitnutá a pushnutá, neověřené změny zablokovaného úkolu jdou do `git stash` (v rizicích), další krok je další úkol „nezačato“, Stav zapsaný (další krok, pokusy o opravu, zablokované po sobě) → uvolnit zámek (commit a push) → spustit úlohu (`fire_trigger`) → skončit. Když se spuštění odmítne, session si zámek vezme zpět bez obnovy (jen když je stále uvolněný), zapíše odmítnutí do rizik, commitne a pushne a do konce session pokračuje bez štafety. Bez štafety pokračuje dalším úkolem v téže session. *(rozhodnutí uživatele 2026-11-29)*
 
 **Smyčka po úkolech** (z fronty v pořadí)
 provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odškrtnout task v plánu → commit a push na výstupní větev → zapsat Stav (hotovo s důkazem, další krok).
@@ -140,8 +140,8 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 - Noc nezapisuje projektové poznatky (do pravidel, skillů ani kritérií projektu). Kandidáty sbírá do sekce „Kandidáti na poznatek“ v nočním souboru.
 - Odmítnutá akce (oprávnění, hook, server) je brána: neobcházet ji. Push odmítnutý z jiného důvodu než non-fast-forward ukončí běh (6.2); non-fast-forward ukončí jen session; jiná odmítnutá akce se zapíše a zastaví jen to, co ji potřebuje.
 - G1 (nový klíč, destruktivní operace, produkce, push na sdílenou nebo výchozí větev mimo výstupní větev) zastaví jen daný úkol a úkoly na něm závislé. Ostatní pokračují.
-- Po dvou neúspěšných opravách téže chyby zapsat otázku a jít na další úkol. Pokusy se počítají ve Stavu („Pokusy o opravu“), ne v paměti session, protože štafeta i nový kontejner začínají čerstvou session.
-- **Stop-loss:** dva zablokované úkoly po sobě ukončí celý běh. Počítá se ve Stavu („Zablokované po sobě“); hotový úkol ho nuluje.
+- Po dvou neúspěšných opravách téže chyby zapsat otázku a jít na další úkol. Pokusy se počítají ve Stavu („Pokusy o opravu“, záznam pro úkol a chybu), ne v paměti session: před každým pokusem se zapíše a pushne jen noční soubor a záznam zmizí, až je jeho úkol hotový.
+- **Stop-loss:** dva zablokované úkoly po sobě ukončí celý běh. Počítá se ve Stavu („Zablokované po sobě“); hotový úkol nebo úkol „čeká na CI“ ho nuluje; při 2 běh končí, i po probuzení.
 - Diff smí měnit jen soubory, které jmenují plány z fronty, soubory plánů z fronty (odškrtnutí, `**Stav provedení:**`) a noční soubor. Jinak je to brána.
 - Červenou CI způsobenou vlastní změnou opravit; každý pokus se počítá do limitu dvou oprav.
 - Nikdy nečekat na odpověď. Otázka se zapíše s výchozím návrhem; úkol, který na ní závisí, je zablokovaný.
