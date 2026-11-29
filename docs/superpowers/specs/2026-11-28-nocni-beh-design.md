@@ -21,7 +21,7 @@ Nový skill `honzapowers:nocni-beh` to rozdělí do tří režimů:
 
 **Ne-cíle (v1)**
 - Psaní nových plánů v noci. Plány vznikají a projdou `kontrola-planu` ve dne.
-- Ztlumení hooku `user-prompt-submit`. Odpadá: noční session dostane jediný prompt, takže poznámka v noci nepřijde; štafeta běží po každém dokončeném úkolu (6.2).
+- Ztlumení hooku `user-prompt-submit`. Odpadá: session z `create_new_session_on_fire` dostane jediný prompt, takže poznámka v noci nepřijde; štafeta běží po každém dokončeném úkolu (6.2).
 - Zápis projektových poznatků v noci. Noc je jen sbírá jako kandidáty (7) a ráno je předloží (6.4).
 - Změna výchozí policy (`policy/policy.md`). Zůstává beze změny.
 
@@ -90,7 +90,7 @@ Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „ne
    - dostupnost nástroje pro plánované úlohy;
    - **brány hotovo**: s uživatelem zjistí příkazy projektu, které musí být zelené, než je úkol hotový (testy, lint, build). Skill žádné konkrétní nezná ani nevnucuje;
    - režim oprávnění (noční session poběží v `auto`). Příprava ho nezkouší naostro. Když v noci `auto` odmítne push, plánovanou úlohu nebo nástroj GitHubu, je to odmítnutá akce, tedy brána (6.3). Odmítnutá plánovaná úloha nebo nástroj GitHubu zastaví jen to, co je potřebuje; po odmítnutém pushi (jiném než non-fast-forward) běh skončí bez štafety, protože nepushnuté commity se v novém kontejneru ztratí. *(rozhodnutí uživatele 2026-11-29, nahrazuje dřívější „běh pokračuje bez pushe“)*
-5. Položí **jednu otázku na všechny brány** najednou: větev a základní větev, push, draft PR, plánovaná úloha, model a úsilí, rozsah (fronta), zákazy, notifikace na telefon. Odpověď je souhlas, který v noci nahrazuje „ano“. Brána, na kterou uživatel neodpoví, **není povolená** (u bran neplatí výchozí návrh). Bez souhlasu s pushem na výstupní větev a s plánovanou úlohou noc nezačne. *(moje volba)* Volitelně „začátek nejdříve“ (třeba čas resetu limitu).
+5. Položí **jednu otázku na všechny brány** najednou: větev a základní větev, push, draft PR, plánovaná úloha, model a úsilí, konec nejpozději s časovým pásmem, rozsah (fronta), zákazy, notifikace na telefon. Odpověď je souhlas, který v noci nahrazuje „ano“. Brána, na kterou uživatel neodpoví, **není povolená** (u bran neplatí výchozí návrh). Bez souhlasu s pushem na výstupní větev a s plánovanou úlohou noc nezačne. *(moje volba)* Volitelně „začátek nejdříve“ (třeba čas resetu limitu).
 6. Vyplní noční soubor podle `sablona.md` (vyplněná výstupní větev, počáteční Stav `běží`, aktivní session, poslední zápis a poslední probuzení prázdné), commitne ho a pushne.
 7. Založí **hodinovou úlohu** (v cloudu), jen na výslovnou větu uživatele z bodu 5 nebo přes jeho potvrzení nástroje:
    - typ „při každém spuštění nová session“ (`create_new_session_on_fire`), model podle bodu 5;
@@ -138,7 +138,7 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 - Návrhy, které by jinak čekaly na uživatele (L9 restart/`/clear`, L10 handover, skill `handover`, poznámka hooku `session-start`), se jen zapíšou do otázek a pokračuje se. Poznámka hooku `user-prompt-submit` o prahu kontextu v noci nic nespouští; kontext drží malý štafeta po každém úkolu (6.2) a handover soubor nevzniká.
 - Noc nikdy nezakládá plánovanou úlohu; smí jen spustit tu z přípravy (`fire_trigger`) a na konci ji vypnout.
 - Noc nezapisuje projektové poznatky (do pravidel, skillů ani kritérií projektu). Kandidáty sbírá do sekce „Kandidáti na poznatek“ v nočním souboru.
-- Odmítnutá akce (oprávnění, hook, server) je brána: neobcházet ji. Push odmítnutý z jiného důvodu než non-fast-forward ukončí běh (6.2); non-fast-forward ukončí jen session; jiná odmítnutá akce se zapíše a zastaví jen to, co ji potřebuje.
+- Odmítnutá akce (oprávnění, hook, server) je brána: neobcházet ji. Push odmítnutý z jiného důvodu než non-fast-forward ukončí běh (6.2); non-fast-forward ukončí jen session; push, který selže bez odmítnutí (síť, timeout, 5xx), se zkusí znovu nejvýš třikrát; jiná odmítnutá akce se zapíše a zastaví jen to, co ji potřebuje.
 - G1 (nový klíč, destruktivní operace, produkce, push na sdílenou nebo výchozí větev mimo výstupní větev) zastaví jen daný úkol a úkoly na něm závislé. Ostatní pokračují.
 - Po dvou neúspěšných opravách téže chyby zapsat otázku a jít na další úkol. Pokusy se počítají ve Stavu („Pokusy o opravu“, záznam pro úkol a chybu), ne v paměti session: před každým pokusem se zapíše a pushne jen noční soubor a záznam zmizí, až je jeho úkol hotový.
 - **Stop-loss:** dva zablokované úkoly po sobě ukončí celý běh. Počítá se ve Stavu („Zablokované po sobě“); hotový úkol nebo úkol „čeká na CI“ ho nuluje; při 2 běh končí, i po probuzení.
@@ -175,7 +175,7 @@ Cesta: `docs/handover/RRRR-MM-DD-nocni-beh-<tema>.md` (datum přípravy). Česky
 - otázky, každá s výchozím návrhem a s úkoly, které blokuje;
 - rizika (včetně `git stash`);
 - poslední probuzení;
-- pokusy o opravu (úkol a chyba: počet) a zablokované po sobě (0 nebo 1);
+- pokusy o opravu (úkol a chyba: počet) a zablokované po sobě (0, 1 nebo 2);
 - kandidáti na poznatek (co, proč, kam by patřil);
 - ranní shrnutí: 3 věty, tabulka hotovo / rozpracováno / zablokováno, rozhodnutí podle naléhavosti.
 

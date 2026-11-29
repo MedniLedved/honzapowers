@@ -181,7 +181,7 @@ has_all rano.md "numbered decisions ordered by urgency, each with a default prop
 # night still running, latest end in the loop, time checks before the lock, rejected push, session identity
 has_all rano.md "Read the night file on the output branch" "the copy on the preparation branch is stale" "An interrupted night" "disable the scheduled task" "skončeno\` with the reason"
 has_all SKILL.md "read the night file's state on the output branch" "noc ještě běží" "never take the lock"
-has_all priprava.md "write the task ID into \`Pravidla noci\` on the output branch" "before the earliest start the wake-up record"
+has_all priprava.md "into \`Pravidla noci\` on the output branch, commit and push it there" "before the earliest start the wake-up record"
 has_all beh.md "Before each new task check \`Konec nejpozději\`" "never rebase, merge or force-push" "\`get_session\`" "first push of work (neither a lock commit"
 t="$(grep -n 'Time checks' "$N/beh.md" | head -1 | cut -d: -f1)"; l="$(grep -n '\*\*Lock\.\*\*' "$N/beh.md" | cut -d: -f1)"
 [ -n "$t" ] && [ -n "$l" ] && [ "$t" -lt "$l" ] && pass "nocni-beh beh.md: time checks before the lock" || fail "nocni-beh beh.md: time checks not before the lock"
@@ -290,6 +290,17 @@ done
 ! grep -qF 'it becomes the first decision' "$N/rano.md" && pass "nocni-beh rano.md: one decision order" || fail "nocni-beh rano.md: two first decisions"
 has_all beh.md "not the night-file-only start marker" "nor a start-of-task push" "refreshes \`Poslední zápis\` too"
 grep -qF 'pak úloha, kterou noc nevypnula, pak úkoly „čeká na CI“' "$S" && pass "nocni-beh spec: decision order" || fail "nocni-beh spec: no decision order"
+# pre-done after 0.9.0 merge: transport failures retried, every commit carries the night file, heartbeat and counted redos,
+# relay exception first, initial values, Štafeta ano on the main path, spec in sync
+has_all beh.md "retry it up to three times" "Every commit of the night includes the night file" "a heartbeat" "counts as a fix attempt" \
+  "commit the work and the night file together and push"
+has_all SKILL.md "a transport failure is retried first"
+r="$(sed -n '/^## Hand-off/,/^## End of the run/p' "$N/beh.md" | sed -n 2p)"
+printf '%s' "$r" | grep -qF 'Štafeta: ne' && pass "nocni-beh beh.md: no-relay exception before the hand-off steps" || fail "nocni-beh beh.md: no-relay exception after the hand-off steps"
+has_all priprava.md "write the task ID and \`Štafeta: ano\`" "\`Zablokované po sobě\` 0"
+for w in "zablokované po sobě (0, 1 nebo 2)" "konec nejpozději s časovým pásmem, rozsah" "session z \`create_new_session_on_fire\` dostane jediný prompt, takže poznámka v noci nepřijde" "se zkusí znovu nejvýš třikrát"; do
+  grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
+done
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" "$S" >/dev/null && ! grep -q "569k" "$S" && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
 
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"
