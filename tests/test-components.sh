@@ -303,7 +303,7 @@ for w in "zablokované po sobě (0, 1 nebo 2)" "konec nejpozději s časovým p�
 done
 # pre-done round 2 after merge: blocked leftovers stashed in the loop, spec loop order and heartbeat, minors
 l="$(sed -n '/^## Loop over the queue/,/^## Hand-off/p' "$N/beh.md")"
-printf '%s' "$l" | grep -qF 'A task that ends blocked puts its unverified changes into `git stash`' && pass "nocni-beh beh.md: blocked leftovers stashed in the loop" || fail "nocni-beh beh.md: blocked leftovers stashed only on hand-off"
+printf '%s' "$l" | grep -qF 'A task that ends blocked puts its unverified changes into `git stash -u`' && pass "nocni-beh beh.md: blocked leftovers stashed in the loop" || fail "nocni-beh beh.md: blocked leftovers stashed only on hand-off"
 has_all beh.md "while holding the lock" "after the transport retries" "On the fallback path one persistent session"
 grep -qF 'zapsat Stav (hotovo s důkazem, další krok) → commit práce s nočním souborem a push' "$S" && ! grep -qF 'commit a push na výstupní větev → zapsat Stav' "$S" && pass "nocni-beh spec: loop order matches beh.md" || fail "nocni-beh spec: loop order differs from beh.md"
 for w in "heartbeat" "Každý commit noci nese noční soubor" "znovu dělaný kus se počítá do pokusů o opravu" "další krok první úkol „nezačato“" "a „štafeta: ano“" "Počítají se jen započaté úkoly"; do
@@ -311,6 +311,9 @@ for w in "heartbeat" "Každý commit noci nese noční soubor" "znovu dělaný k
 done
 # pre-done round 3 after merge: lock kept by pushes, stash only work files, wording, one draft PR, push before disabling, spec
 has_all beh.md "push every commit" "45 minutes without a push" "stash only the work files" "while the \`Draft PR\` field is empty" "runs until the usage limit stops it"
+# pre-done round 4 after merge: stash must include untracked files (new TDD files), else it errors or leaves them in the tree
+grep -qP 'git stash(?! -u`| push --include-untracked --)' "$N/beh.md" && fail "nocni-beh beh.md: git stash without --include-untracked" || pass "nocni-beh beh.md: every git stash includes untracked files"
+has_all beh.md "git stash push --include-untracked -- <work files>"
 ! grep -qiF 'every commit of the night' "$N/beh.md" && pass "nocni-beh beh.md: no 'every commit of the night'" || fail "nocni-beh beh.md: still 'every commit of the night'"
 e="$(sed -n '/^## End of the run/,$p' "$N/beh.md")"
 p5="$(printf '%s\n' "$e" | grep -n '^5\. commit and push' | cut -d: -f1)"; p6="$(printf '%s\n' "$e" | grep -n '^6\. disable the scheduled task' | cut -d: -f1)"

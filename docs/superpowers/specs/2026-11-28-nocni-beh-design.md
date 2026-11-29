@@ -129,8 +129,8 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 2. odškrtnutí v plánech, u hotového plánu řádek `**Stav provedení:** hotovo`;
 3. ranní shrnutí do nočního souboru, stav „skončeno“;
 4. notifikace na telefon, pokud ji příprava povolila;
-5. vypnutí plánované úlohy (dělá ji poslední session; při prázdném ID se nic nevypíná); když to nejde, zapíše to mezi ranní rozhodnutí;
-6. commit a push.
+5. commit a push;
+6. vypnutí plánované úlohy (dělá ji poslední session; při prázdném ID se nic nevypíná); když to nejde, zapíše to mezi ranní rozhodnutí, commitne a pushne.
 Žádný další handover nevzniká.
 
 ### 6.3 Pevná pravidla noci (v `SKILL.md`)
