@@ -151,7 +151,7 @@ has_all() { # <file> <phrase>...; one pass/fail per phrase
   for w in "$@"; do grep -qF -- "$w" "$N/$f" 2>/dev/null && pass "nocni-beh $f: '$w'" || fail "nocni-beh $f: no '$w'"; done
 }
 has_all SKILL.md "Never wait for an answer" "night file" "stop-loss" "two blocked tasks in a row" "only files named by the queued plans" \
-  "counts toward the two-attempt limit" "older than two hours" "user-prompt-submit" "In the night run, never create a scheduled task" \
+  "counts toward the two-attempt limit" "older than three hours" "user-prompt-submit" "In the night run, never create a scheduled task" \
   "lesson candidates" "rejected action is a gate" "Night rules never change at night" "in Czech" \
   '${CLAUDE_SKILL_DIR}/priprava.md' '${CLAUDE_SKILL_DIR}/beh.md' '${CLAUDE_SKILL_DIR}/rano.md' '${CLAUDE_SKILL_DIR}/sablona.md'
 has_all priprava.md "kontrola-planu" "one message" "An unanswered gate is not allowed" "verification command" "permission mode auto" \
@@ -173,9 +173,9 @@ has_all beh.md "If the draft PR consent is no" "\`Štafeta: ne\`"
 has_all beh.md "Past the latest end time" "record the lost piece under risks"
 has_all priprava.md "Fire that task once too"
 # code review: night file lives on the output branch, lock holds, latest end time asked, interrupted night in the morning
-has_all beh.md "switch to the output branch and read the night file there" "refresh \`Poslední zápis\` with every commit" "If the lock push is rejected, end without writing" "this session still holds the lock" "\`Zakázané\`"
+has_all beh.md "switch to the output branch and read the night file there" "refresh \`Poslední zápis\` with every commit" "If the lock push is rejected as non-fast-forward, end without writing" "this session still holds the lock" "\`Zakázané\`"
 has_all priprava.md "create the output branch from the preparation branch" "latest end time with time zone" "effort cannot be set on a scheduled task"
-has_all SKILL.md "no night file on the output branch" "or \`běží\` with the last activity older than two hours" "plus the night file"
+has_all SKILL.md "no night file on the output branch" "or \`běží\` with the last activity older than three hours" "plus the night file"
 has_all rano.md "numbered decisions ordered by urgency, each with a default proposal" "Decisions include tasks marked \`čeká na CI\`"
 # pre-done round 3: morning on the output branch, task ID on the output branch, interrupted night stopped,
 # night still running, latest end in the loop, time checks before the lock, rejected push, session identity
@@ -189,7 +189,7 @@ sed -n '/^### 6.2/,/^### 6.3/p' "$REPO_ROOT/docs/superpowers/specs/2026-11-28-no
   && pass "nocni-beh spec 6.2: last write matches section 7" || fail "nocni-beh spec 6.2: last write differs from section 7"
 # review of round 3: age from the last activity, waiting night not interrupted, foreign commits, spec in sync
 has_all SKILL.md "later of \`Poslední zápis\` and \`Poslední probuzení\`" "Before \`Začátek nejdříve\` a night is never interrupted" "When a night file exists"
-has_all rano.md "last activity older than two hours"
+has_all rano.md "last activity older than three hours"
 has_all beh.md "rejected as non-fast-forward" "is foreign" "the only push without the lock"
 has_all priprava.md "Write its ID into \`Pravidla noci\` on the output branch too"
 grep -qF '**Začátek nejdříve:** <RRRR-MM-DD HH:MM, časové pásmo' "$N/sablona.md" && pass "nocni-beh sablona.md: earliest start with date and time zone" || fail "nocni-beh sablona.md: earliest start without date or time zone"
@@ -226,6 +226,22 @@ grep -qF 'běh skončí bez štafety' "$S" && ! grep -qF 'commity bez pushe' "$S
 for f in skills/skilly-kdy-ktery/SKILL.md docs/pouziti.md README.md; do
   grep -q 'nocni-beh' "$REPO_ROOT/$f" && pass "$f: mentions nocni-beh" || fail "$f: no nocni-beh"
 done
+# pre-done before merge: relay after each finished task (hook note never comes at night), I4 everywhere,
+# end-of-run conditions, lock push by reason, fire rejection kept, empty initial state, minors, three-hour staleness
+has_all beh.md "After each finished task" "If the fire is rejected, retake the lock" "a push rejected for another reason" \
+  "commit and push the released lock" "never \`Poslední zápis\`" "git fetch --unshallow" "except the foreign-commit check"
+has_all SKILL.md "A rejected push ends the run" "keeps the context small"
+has_all priprava.md "empty \`Aktivní session\`, \`Poslední zápis\` and \`Poslední probuzení\`" "Wait up to 15 minutes" "leave \`ID naplánované úlohy\` empty"
+e="$(sed -n '/^## End of the run/,/^1\./p' "$N/beh.md")"
+printf '%s' "$e" | grep -qF 'a foreign commit' && printf '%s' "$e" | grep -qF 'rejected for another reason' && pass "nocni-beh beh.md: end of run lists every ending" || fail "nocni-beh beh.md: end of run misses an ending"
+! grep -qF 'context threshold is, at night, the signal' "$N/beh.md" && pass "nocni-beh beh.md: relay not tied to the hook note" || fail "nocni-beh beh.md: relay waits for a hook note"
+! grep -qF 'record it and move on' "$N/SKILL.md" && pass "nocni-beh SKILL.md: rejected action follows I4" || fail "nocni-beh SKILL.md: rejected action contradicts I4"
+! grep -rqE 'two hours|two-hour' "$N" && pass "nocni-beh: three-hour staleness" || fail "nocni-beh: still two hours"
+! grep -qF 'personal trial rule' "$N/beh.md" && ! grep -qF 'osobního zkušebního' "$S" && pass "nocni-beh: no personal-rule wording" || fail "nocni-beh: personal-rule wording"
+! grep -qE 'dvou hodin|dvě hodiny' "$S" && ! grep -qF 'prahu kontextu je v noci signálem' "$S" && grep -qF 'po každém dokončeném úkolu' "$S" && grep -qF 'soubory plánů z fronty' "$S" \
+  && pass "nocni-beh spec: in sync with the skill" || fail "nocni-beh spec: lags behind the skill"
+! grep -qF 'poznámku hooku o prahu kontextu' "$REPO_ROOT/CHANGELOG.md" && grep -qF 'po každém dokončeném úkolu' "$REPO_ROOT/README.md" && grep -qF 'po každém dokončeném úkolu' "$REPO_ROOT/docs/pouziti.md" \
+  && pass "nocni-beh: user docs describe the relay" || fail "nocni-beh: user docs describe the old relay"
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" "$S" >/dev/null && ! grep -q "569k" "$S" && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
 
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"

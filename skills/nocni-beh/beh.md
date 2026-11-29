@@ -5,14 +5,14 @@ Every fire of the scheduled task is a new session with a fresh context. The nigh
 ## Wake-up
 1. `git fetch`, switch to the output branch and read the night file there (never from the preparation or default branch): the night rules (`Pravidla noci`) and the state (`Stav`). State `skončeno` → end without writing.
 2. **Time checks**, before the lock and the recovery:
-   - Before the earliest start (if set): take no lock and recover nothing. Commit and push only `Poslední probuzení` (the proof that the fire works; the only push without the lock) and end; if that push is rejected, end without writing.
-   - Past the latest end time (`Konec nejpozději`): take the lock (step 3), skip the recovery (uncommitted changes go into `git stash`, recorded under risks), start no new task and go to the end of the run.
+   - Before the earliest start (if set): take no lock and recover nothing. Commit and push only `Poslední probuzení`, never `Poslední zápis` (the proof that the fire works; the only push without the lock) and end. If that push is rejected as non-fast-forward, end without writing; for another reason (permission, hook), disable the scheduled task and end (the morning finds a night that never started).
+   - Past the latest end time (`Konec nejpozději`): take the lock (step 3), skip the recovery except the foreign-commit check (uncommitted changes go into `git stash`, recorded under risks as likely lost in a new container), start no new task and go to the end of the run.
 3. **Lock.** The state holds the active session (`Aktivní session`: this session's ID from `get_session`; without that tool, the start time and a short random tag) and the last write (`Poslední zápis`, a time with time zone, updated with every commit of the night).
    - Last write within 70 minutes and another session holds the lock → end at once, write nothing.
    - Last write within 70 minutes and this same session holds a fresh lock (the fallback task wakes the same session) → keep it and continue with the recovery.
-   - Older or released → take it over: write this session and the time, commit and push, then recover. If the lock push is rejected, end without writing: another session was faster.
+   - Older or released → take it over: write this session and the time, commit and push, then recover. If the lock push is rejected as non-fast-forward, end without writing: another session was faster. If it is rejected for another reason (permission, hook), treat it as a push rejected for another reason below.
    - While working, refresh `Poslední zápis` with every commit, not only at the end of a task, so a long task keeps its lock. Before each push check that this session still holds the lock (after `git fetch`); if not, end without pushing.
-4. **Recover after an interruption.** Commit uncommitted changes only when the plan's verification command passes. Otherwise put them into `git stash` and record that under risks, noting that a stash stays in this container and is likely lost in a new container. Never keep fixing red leftovers you do not remember. If the state names a piece in progress but the tree is clean and no commit holds it (a new container), record the lost piece under risks and redo it from the plan. Check tasks marked `čeká na CI` from before. Every commit of the night refreshes `Poslední zápis`, so a commit of the night that does not change the night file is foreign. Check only the night's own commits: `git log <C>..origin/<output branch>`, where `<C>` is the commit that added the night file (`git log --diff-filter=A --format=%H -- <night file>`, the oldest one); never the history before it. The preparation branch may be gone, so do not use it. A foreign commit: record it under risks and go to the end of the run.
+4. **Recover after an interruption.** Commit uncommitted changes only when the plan's verification command passes. Otherwise put them into `git stash` and record that under risks, noting that a stash stays in this container and is likely lost in a new container. Never keep fixing red leftovers you do not remember. If the state names a piece in progress but the tree is clean and no commit holds it (a new container), record the lost piece under risks and redo it from the plan. Check tasks marked `čeká na CI` from before. Every commit of the night refreshes `Poslední zápis`, so a commit of the night that does not change the night file is foreign. Check only the night's own commits: `git log <C>..origin/<output branch>`, where `<C>` is the commit that added the night file (`git log --diff-filter=A --format=%H -- <night file>`, the oldest one); never the history before it. If no such commit is found (a shallow clone), run `git fetch --unshallow` once; still none → record it under risks and go to the end of the run. The preparation branch may be gone, so do not use it. A foreign commit: record it under risks and go to the end of the run.
 5. Write the last wake-up and continue with the loop.
 
 ## Loop over the queue (in order)
@@ -29,18 +29,17 @@ A push rejected as non-fast-forward is a gate: never rebase, merge or force-push
 **Done** means the plan's verification command, every Done gate and CI are green. Do not wait for CI: mark the task `čeká na CI` (waiting for CI) and check it at the next task boundary or after the next wake-up. A red CI from your own change is fixed under the two-attempt limit.
 
 ## Hand-off (relay)
-The `user-prompt-submit` hook note about the context threshold is, at night, the signal to hand off, not a handover proposal and not an order to stop:
-1. finish the current piece; commit and push;
-2. write the state (next step);
-3. release the lock;
-4. fire the scheduled task (`fire_trigger`) and end.
-If the fire is rejected, record it under risks; the next hourly fire continues. Without relay (`Štafeta: ne`) only record the note as a question and go on.
+After each finished task, when the queue still has a task and `Konec nejpozději` has not passed, hand off to a fresh session, so every task starts with a small context (the `user-prompt-submit` hook note never arrives at night, the session gets a single prompt):
+1. the task is committed and pushed and the state is written (next step);
+2. release the lock: empty `Aktivní session`, then commit and push the released lock;
+3. fire the scheduled task (`fire_trigger`) and end.
+If the fire is rejected, retake the lock (as in the lock step; if another session holds it by now, end), record the rejection under risks, commit and push, and continue with the next task in this session. Without relay (`Štafeta: ne`) continue with the next task in this session.
 
 Never create a handover: the night file is the handover. Never create a scheduled task.
 
 ## End of the run
-The run ends when the queue is empty, the latest end time (`Konec nejpozději`) passed, or the stop-loss hit. Then:
-1. `pre-done` as `skilly-kdy-ktery` requires (not a personal trial rule); a step that would need the user (a UI walk, a question) becomes a morning question;
+The run ends when the queue is empty, the latest end time (`Konec nejpozději`) passed, the stop-loss hit, a push was rejected for another reason than non-fast-forward, or a foreign commit was found. Then:
+1. `pre-done` as `skilly-kdy-ktery` requires; a step that would need the user (a UI walk, a question) becomes a morning question;
 2. ticks in the plans, `**Stav provedení:** hotovo` for a finished plan;
 3. the morning summary into the night file, state `skončeno`;
 4. phone notification if the preparation allowed it;

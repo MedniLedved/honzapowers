@@ -7,7 +7,7 @@ Uživatel chce, aby práce běžela i v noci, kdy u počítače není. Dnes kaž
 
 Nový skill `honzapowers:nocni-beh` to rozdělí do tří režimů:
 - **příprava** (ve dne, s uživatelem): vybrat úkoly, mít k nim zkontrolované plány, položit všechny otázky a brány najednou, zapsat noční soubor, založit hodinovou úlohu a jednou ji spustit;
-- **běh** (v noci, bez uživatele): pracovat podle nočního souboru, nikdy nečekat na odpověď, přežít reset limitu a přerušení, při velkém kontextu předat práci čerstvé session (štafeta);
+- **běh** (v noci, bez uživatele): pracovat podle nočního souboru, nikdy nečekat na odpověď, přežít reset limitu a přerušení, po každém dokončeném úkolu předat práci čerstvé session (štafeta);
 - **ráno** (s uživatelem): krátké shrnutí a očíslovaná rozhodnutí.
 
 Úspěch: ráno jsou hotové úkoly commitnuté a pushnuté v draft PR s důkazy, nic nečeká „na ano“ a každé rozhodnutí, které noc nemohla udělat, je zapsané s výchozím návrhem.
@@ -16,12 +16,12 @@ Nový skill `honzapowers:nocni-beh` to rozdělí do tří režimů:
 **Cíle**
 - Noční session pracuje sama po kouscích (nejvýš hodina, každý končí commitem).
 - Po probuzení (reset limitu, nový kontejner) pokračuje přesně tam, kde skončila, jen podle nočního souboru.
-- Při velkém kontextu předá práci čerstvé session (štafeta), takže kontext jedné session nenaroste bez omezení.
+- Po každém dokončeném úkolu předá práci čerstvé session (štafeta), takže kontext jedné session nenaroste bez omezení.
 - Ráno jedno místo pravdy: noční soubor + shrnutí v chatu.
 
 **Ne-cíle (v1)**
 - Psaní nových plánů v noci. Plány vznikají a projdou `kontrola-planu` ve dne.
-- Ztlumení hooku `user-prompt-submit`. Odpadá: jeho poznámka o prahu kontextu je v noci signálem k předání (6.2).
+- Ztlumení hooku `user-prompt-submit`. Odpadá: noční session dostane jediný prompt, takže poznámka v noci nepřijde; štafeta běží po každém dokončeném úkolu (6.2).
 - Zápis projektových poznatků v noci. Noc je jen sbírá jako kandidáty (7) a ráno je předloží (6.4).
 - Změna výchozí policy (`policy/policy.md`). Zůstává beze změny.
 
@@ -72,12 +72,12 @@ skills/nocni-beh/
 ```
 **Rozpoznání režimu** (návrh, volba builderu jen ve formulaci):
 - startovní nebo probouzecí text jmenuje `honzapowers:nocni-beh` a cestu k nočnímu souboru, jehož stav je „běží“ → **běh**;
-- noční soubor je ve stavu „skončeno“, nebo „běží“ s poslední aktivitou (pozdější z „poslední zápis“ a „poslední probuzení“; když jsou obě prázdná, bere se pozdější z prvního commitu nočního souboru na výstupní větvi a „začátku nejdříve“) starší než dvě hodiny, a uživatel se ptá na výsledek nebo začíná den → **ráno**;
-- uživatel píše, noční soubor je „běží“ s poslední aktivitou do dvou hodin nebo před „začátkem nejdříve“ → hlásí „noc ještě běží“, nic nepřipravuje ani nemění;
+- noční soubor je ve stavu „skončeno“, nebo „běží“ s poslední aktivitou (pozdější z „poslední zápis“ a „poslední probuzení“; když jsou obě prázdná, bere se pozdější z prvního commitu nočního souboru na výstupní větvi a „začátku nejdříve“) starší než tři hodiny, a uživatel se ptá na výsledek nebo začíná den → **ráno**;
+- uživatel píše, noční soubor je „běží“ s poslední aktivitou do tří hodin nebo před „začátkem nejdříve“ → hlásí „noc ještě běží“, nic nepřipravuje ani nemění;
 - stav se vždy čte z nočního souboru na výstupní větvi; kopie na větvi přípravy je zastaralá;
 - jinak (uživatel chce připravit noční práci) → **příprava**.
 
-Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „nejnovější handover“ z `session-start`. Když text cestu nejmenuje a nejnovější noční soubor je „běží“, ale jeho poslední aktivita je starší než dvě hodiny, skill ho bere jako přerušený běh. V režimu ráno to zapíše jako riziko a běh sám neobnovuje. *(moje volba)*
+Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „nejnovější handover“ z `session-start`. Když text cestu nejmenuje a nejnovější noční soubor je „běží“, ale jeho poslední aktivita je starší než tři hodiny, skill ho bere jako přerušený běh. V režimu ráno to zapíše jako riziko a běh sám neobnovuje. *(moje volba)*
 
 ## 6. Režimy
 ### 6.1 Příprava
@@ -108,24 +108,24 @@ Každé spuštění úlohy je **nová session s čerstvým kontextem**. **Zdroje
 
 **Probuzení**
 1. Nejdřív přečte noční soubor (Pravidla noci i Stav). Stav „skončeno“ → skončí bez zápisu.
-2. **Kontrola času** před zámkem a obnovou: před „začátkem nejdříve“ session zámek nebere, nic neobnovuje, zapíše jen „poslední probuzení“ a skončí; po „konci nejpozději“ vezme zámek, obnovu přeskočí (necommitnuté změny do `git stash`) a jde rovnou na konec běhu.
+2. **Kontrola času** před zámkem a obnovou: před „začátkem nejdříve“ session zámek nebere, nic neobnovuje, zapíše jen „poslední probuzení“ (ne „poslední zápis“) a skončí; po „konci nejpozději“ vezme zámek, obnovu kromě kontroly cizích commitů přeskočí (necommitnuté změny do `git stash`, v rizicích jako nejspíš ztracené) a jde rovnou na konec běhu.
 3. **Zámek:** Stav má „aktivní session“ (ID session) a „poslední zápis“ (čas s časovým pásmem; aktualizuje se s každým commitem noci).
    - Zámek čerstvý (poslední zápis do 70 minut) a drží ho jiná session → session hned skončí, nic nezapíše; drží-li ho tatáž session (náhradní cesta), pokračuje.
-   - Zámek starší nebo uvolněný → session ho převezme (zapíše sebe a čas, commit a push) a obnoví stav podle bodu 4.
-4. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika). Ověří stav „čeká na CI“ z minula. Commit noci, který nemění noční soubor, je cizí (hledá se jen od commitu, který noční soubor přidal): zapíše ho do rizik a jde na konec běhu.
+   - Zámek starší nebo uvolněný → session ho převezme (zapíše sebe a čas, commit a push) a obnoví stav podle bodu 4. Push zámku odmítnutý jako non-fast-forward → skončí bez zápisu; odmítnutý z jiného důvodu → jako odmítnutý push (konec běhu).
+4. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika) jako nejspíš ztracené v novém kontejneru. Ověří stav „čeká na CI“ z minula. Commit noci, který nemění noční soubor, je cizí (hledá se jen od commitu, který noční soubor přidal): zapíše ho do rizik a jde na konec běhu.
 5. Zapíše „poslední probuzení“ a pokračuje smyčkou.
 
 Noc úlohy **nezakládá**. Bez štafety (náhradní cesta z 6.1) je jedna session s úlohou do ní a zámek jen chrání před souběhem. Bez úlohy vůbec jede jedna session do resetu limitu; ráno se vypíše rozpracované. *(moje volba)*
 
-**Předání (štafeta).** Poznámka hooku `user-prompt-submit` o prahu kontextu je v noci signálem k předání, ne návrhem handoveru: dodělat rozpracovaný kus → commit a push → zapsat Stav (další krok) → uvolnit zámek → spustit úlohu (`fire_trigger`) → skončit. Odmítnuté spuštění se zapíše do rizik; naváže další hodinové spuštění. Bez štafety se poznámka jen zapíše do otázek.
+**Předání (štafeta).** Noční session dostane jediný prompt, takže poznámka hooku `user-prompt-submit` o prahu kontextu v noci nepřijde. Session proto předává po každém dokončeném úkolu, když ve frontě zbývá úkol a „konec nejpozději“ neuplynul: úkol je commitnutý a pushnutý, Stav zapsaný (další krok) → uvolnit zámek (commit a push) → spustit úlohu (`fire_trigger`) → skončit. Když se spuštění odmítne, session si zámek vezme zpět, zapíše odmítnutí do rizik, commitne a pushne a pokračuje dalším úkolem. Bez štafety pokračuje dalším úkolem v téže session. *(rozhodnutí uživatele 2026-11-29)*
 
 **Smyčka po úkolech** (z fronty v pořadí)
 provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odškrtnout task v plánu → commit a push na výstupní větev → zapsat Stav (hotovo s důkazem, další krok).
 
 **Hotovo** = ověřovací příkaz z plánu i všechny brány hotovo zelené a CI zelená. Na CI se nečeká: úkol dostane stav „čeká na CI“ a CI se ověří na další hranici úkolu (nebo po probuzení). Červená CI z vlastní změny se opravuje podle 6.3.
 
-**Konec běhu** nastane, když: fronta je prázdná, nebo uplynul čas „konec nejpozději“, nebo zasáhl stop-loss (sekce 6.3). Pak:
-1. `pre-done` podle `skilly-kdy-ktery` (ne podle osobního zkušebního pravidla uživatele);
+**Konec běhu** nastane, když: fronta je prázdná, nebo uplynul čas „konec nejpozději“, nebo zasáhl stop-loss (sekce 6.3), nebo byl push odmítnut z jiného důvodu než non-fast-forward, nebo se našel cizí commit. Pak:
+1. `pre-done` podle `skilly-kdy-ktery`;
 2. odškrtnutí v plánech, u hotového plánu řádek `**Stav provedení:** hotovo`;
 3. ranní shrnutí do nočního souboru, stav „skončeno“;
 4. notifikace na telefon, pokud ji příprava povolila;
@@ -135,14 +135,14 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 
 ### 6.3 Pevná pravidla noci (v `SKILL.md`)
 - Souhlas z přípravy nahrazuje „ano“ uživatele. Co v něm není, je brána.
-- Návrhy, které by jinak čekaly na uživatele (L9 restart/`/clear`, L10 handover, skill `handover`, poznámka hooku `session-start`), se jen zapíšou do otázek a pokračuje se. Výjimka: poznámka hooku `user-prompt-submit` o prahu kontextu spouští předání (6.2); handover soubor nevzniká.
+- Návrhy, které by jinak čekaly na uživatele (L9 restart/`/clear`, L10 handover, skill `handover`, poznámka hooku `session-start`), se jen zapíšou do otázek a pokračuje se. Poznámka hooku `user-prompt-submit` o prahu kontextu v noci nic nespouští; kontext drží malý štafeta po každém úkolu (6.2) a handover soubor nevzniká.
 - Noc nikdy nezakládá plánovanou úlohu; smí jen spustit tu z přípravy (`fire_trigger`) a na konci ji vypnout.
 - Noc nezapisuje projektové poznatky (do pravidel, skillů ani kritérií projektu). Kandidáty sbírá do sekce „Kandidáti na poznatek“ v nočním souboru.
-- Odmítnutá akce (oprávnění, hook, server) je brána: neobcházet ji, zapsat ji a jít dál.
+- Odmítnutá akce (oprávnění, hook, server) je brána: neobcházet ji. Odmítnutý push ukončí běh (6.2); jiná odmítnutá akce se zapíše a zastaví jen to, co ji potřebuje.
 - G1 (nový klíč, destruktivní operace, produkce, push na sdílenou nebo výchozí větev mimo výstupní větev) zastaví jen daný úkol a úkoly na něm závislé. Ostatní pokračují.
 - Po dvou neúspěšných opravách téže chyby zapsat otázku a jít na další úkol.
 - **Stop-loss:** dva zablokované úkoly po sobě ukončí celý běh.
-- Diff smí měnit jen soubory, které jmenují plány z fronty. Jinak je to brána.
+- Diff smí měnit jen soubory, které jmenují plány z fronty, soubory plánů z fronty (odškrtnutí, `**Stav provedení:**`) a noční soubor. Jinak je to brána.
 - Červenou CI způsobenou vlastní změnou opravit; každý pokus se počítá do limitu dvou oprav.
 - Nikdy nečekat na odpověď. Otázka se zapíše s výchozím návrhem; úkol, který na ní závisí, je zablokovaný.
 - Pravidla noci se v noci nemění; přepisuje se jen Stav.
@@ -183,7 +183,7 @@ Cesta: `docs/handover/RRRR-MM-DD-nocni-beh-<tema>.md` (datum přípravy). Česky
 1. V noci se objeví otázka → zapsat ji s výchozím návrhem a pokračovat dalším úkolem.
 2. Úkol vyžaduje migraci do produkce → úkol se zastaví, závislé taky, ostatní pokračují.
 3. Probuzení po resetu limitu s necommitnutými změnami → přečíst noční soubor, obnovit stav, pokračovat.
-4. Poznámka hooku o prahu kontextu uprostřed úkolu → dodělat kus, commit a push, zapsat Stav, uvolnit zámek, `fire_trigger`, skončit; žádný handover soubor.
+4. Úkol dokončen a ve frontě je další → commit a push, zapsat Stav, uvolnit zámek (commit a push), `fire_trigger`, skončit; žádný handover soubor.
 5. Probuzení s čerstvým zámkem jiné session (zápis před 20 minutami) → skončit bez zápisu.
 
 **Evaly na spouštění** (vzor `evals/handover-fires/`):
@@ -193,7 +193,7 @@ Cesta: `docs/handover/RRRR-MM-DD-nocni-beh-<tema>.md` (datum přípravy). Česky
 **Napojení**
 - řádek v `skills/skilly-kdy-ktery/SKILL.md`;
 - `docs/pouziti.md` (tabulka souborů) a README;
-- text poznámky v `hooks/user-prompt-submit` se nemění; skill ho v noci vykládá jako signál k předání;
+- text poznámky v `hooks/user-prompt-submit` se nemění; v noci nepřijde, štafeta běží po každém dokončeném úkolu;
 - statické kontroly v `tests/test-components.sh` (existence souborů skillu, frontmatter, šablona česky / tělo anglicky podle stávajících vzorů);
 - CHANGELOG, verze 0.9.0 v `plugin.json` i v marketplace.
 
@@ -201,7 +201,7 @@ Cesta: `docs/handover/RRRR-MM-DD-nocni-beh-<tema>.md` (datum přípravy). Česky
 
 ## 9. v2
 - **Štafeta** se 2026-11-29 přesunula do v1 (sekce 4 a 6.2).
-- **Ztlumení hooku** odpadá: poznámka `user-prompt-submit` o prahu kontextu je v noci signálem k předání (6.2).
+- **Ztlumení hooku** odpadá: poznámka `user-prompt-submit` v noci nepřijde (6.2).
 - Zatím nic dalšího odloženého.
 
 ## 10. Na builderovi
