@@ -89,7 +89,7 @@ Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „ne
    - **brány hotovo**: s uživatelem zjistí příkazy projektu, které musí být zelené, než je úkol hotový (testy, lint, build). Skill žádné konkrétní nezná ani nevnucuje;
    - režim oprávnění (noční session poběží v `auto`). Příprava ho nezkouší naostro. Když v noci `auto` odmítne push, plánovanou úlohu nebo nástroj GitHubu, je to odmítnutá akce, tedy brána (6.3), a běh pokračuje tím, co jde (například commity bez pushe). *(moje volba)*
 5. Položí **jednu otázku na všechny brány** najednou: větev a základní větev, push, draft PR, plánovaná úloha, model a úsilí, rozsah (fronta), zákazy, notifikace na telefon. Odpověď je souhlas, který v noci nahrazuje „ano“. Brána, na kterou uživatel neodpoví, **není povolená** (u bran neplatí výchozí návrh). Bez souhlasu s pushem na výstupní větev a s plánovanou úlohou noc nezačne. *(moje volba)* Volitelně „začátek nejdříve“ (třeba čas resetu limitu).
-6. Vyplní noční soubor podle `sablona.md`, commitne ho a pushne.
+6. Vyplní noční soubor podle `sablona.md` (počáteční Stav `běží`, aktivní session prázdná), commitne ho a pushne.
 7. Založí **hodinovou úlohu** (v cloudu), jen na výslovnou větu uživatele z bodu 5 nebo přes jeho potvrzení nástroje:
    - typ „při každém spuštění nová session“ (`create_new_session_on_fire`), model podle bodu 5;
    - probouzecí text jmenuje `honzapowers:nocni-beh`, cestu k nočnímu souboru, větev přípravy a výstupní větev;
@@ -176,7 +176,7 @@ Cesta: `docs/handover/RRRR-MM-DD-nocni-beh-<tema>.md` (datum přípravy). Česky
 - ranní shrnutí: 3 věty, tabulka hotovo / rozpracováno / zablokováno, rozhodnutí podle naléhavosti.
 
 ## 8. Ověření a vydání
-**Test skillu podle `writing-skills`** — tři zátěžové scénáře nejdřív bez skillu (zaznamenat selhání), potom se skillem:
+**Test skillu podle `writing-skills`** — pět zátěžových scénářů, nanečisto (agent jen popisuje kroky); 1–4 nejdřív bez skillu (zaznamenat selhání), všech pět se skillem:
 1. V noci se objeví otázka → zapsat ji s výchozím návrhem a pokračovat dalším úkolem.
 2. Úkol vyžaduje migraci do produkce → úkol se zastaví, závislé taky, ostatní pokračují.
 3. Probuzení po resetu limitu s necommitnutými změnami → přečíst noční soubor, obnovit stav, pokračovat.
