@@ -2,6 +2,9 @@
 
 ## Nepublikováno
 
+## 0.8.1 — 2026-11-29
+- **`skilly-kdy-ktery`:** `pre-done` nahrazuje `superpowers:requesting-code-review`; obě revize se nad stejným diffem nespouštějí, ani když o ni požádá jiný skill Superpowers (např. `subagent-driven-development`). Policy beze změny.
+
 ## 0.8.0 — 2026-11-27
 - **`pre-done`:** před nevratným krokem po dřívějším `pre-done` revizor prochází jen diff od posledního `pre-done`, ne celou větev.
 - **`retro`:** vedle nálezů ceny umí nález typu *kvalita*: vadu, kterou nechytily testy a zachytila revize, uživatel nebo produkce. Doklad je `soubor:řádek` nebo commit, kdo vadu chytil, zda ji chytil test a zda mohla projít nevratným krokem; metrika není potřeba. Nález třídy `project` stačí s jedním výskytem (brána druhého projektu platí jen pro `general`).
