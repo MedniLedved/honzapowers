@@ -21,7 +21,7 @@ The path in the start or wake-up text is the authority, not "the newest handover
 - A rejected action is a gate (permission, hook, server): never work around it; record it and move on.
 - G1 (new credential, destructive operation, production, push to a shared or default branch other than the output branch) stops only that task and the tasks that depend on it. Dependent tasks stay blocked even "locally" or "with mocks". Other tasks continue.
 - After two failed fixes of the same error, write a question and take the next task.
-- **stop-loss:** two blocked tasks in a row end the whole run.
+- **stop-loss:** two blocked tasks in a row end the whole run. Count only tasks you started; a task blocked merely because it depends on a blocked task is skipped and does not count, so an independent task still runs.
 - The diff may change only files named by the queued plans. Anything else is a gate.
 - Fix a red CI caused by your own change; each attempt counts toward the two-attempt limit.
 - In the night run, never create a scheduled task. Only fire the one from the preparation (`fire_trigger`) and disable it at the end.
