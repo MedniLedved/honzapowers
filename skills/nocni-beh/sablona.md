@@ -50,6 +50,10 @@ Příkazy projektu, které musí být zelené, než je úkol hotový (zadá př�
 ### Rizika
 - <například: změny uložené do `git stash`, odmítnuté spuštění úlohy>
 
+### Kandidáti na poznatek
+Noc poznatky nezapisuje, jen je sbírá. Ráno je předloží ke schválení.
+- <co> · <proč> · <kam by patřil>
+
 ### Ranní shrnutí
 <3 věty>
 
@@ -59,7 +63,3 @@ Příkazy projektu, které musí být zelené, než je úkol hotový (zadá př�
 
 **Rozhodnutí** (podle naléhavosti, každé s výchozím návrhem):
 1. <rozhodnutí> · **výchozí návrh:** <návrh>
-
-## Kandidáti na poznatek
-Noc poznatky nezapisuje, jen je sbírá. Ráno je předloží ke schválení.
-- <co> · <proč> · <kam by patřil>

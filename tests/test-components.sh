@@ -166,6 +166,14 @@ has_all sablona.md "## Pravidla noci" "## Stav" "### Ranní shrnutí" "## Kandid
   "Konec nejpozději" "Výstupní větev" "Fronta úkolů" "Rozhodnutí přijatá předem" "Brány hotovo" "Štafeta" "Začátek nejdříve" \
   "Souhlasy" "Notifikace" "Draft PR" "Model a úsilí" "Aktivní session" "Poslední zápis" "Hotovo s důkazem" "Další krok" "Rizika" \
   "Otázky" "Poslední probuzení" "ID naplánované úlohy"
+# pre-done findings: finished night on wake-up, draft PR consent, candidates inside Stav, G1 scope, stop-loss counting, no personal rule
+has_all SKILL.md "is \`skončeno\` → end at once without writing" "stops only that task and the tasks that depend on it" "Count only tasks you started"
+has_all beh.md "If the draft PR consent is no" "\`Štafeta: ne\`"
+sed -n '/^## Stav/,$p' "$N/sablona.md" | grep -q '^### Kandidáti na poznatek' && pass "nocni-beh sablona.md: lesson candidates inside Stav" || fail "nocni-beh sablona.md: lesson candidates outside Stav"
+! grep -q 'X1' "$N/beh.md" && pass "nocni-beh beh.md: no personal rule reference" || fail "nocni-beh beh.md: names a personal rule"
+for f in skills/skilly-kdy-ktery/SKILL.md docs/pouziti.md README.md; do
+  grep -q 'nocni-beh' "$REPO_ROOT/$f" && pass "$f: mentions nocni-beh" || fail "$f: no nocni-beh"
+done
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" >/dev/null && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
 
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"

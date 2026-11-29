@@ -14,7 +14,7 @@ Every fire of the scheduled task is a new session with a fresh context. The nigh
 ## Loop over the queue (in order)
 execute the plan (TDD) → verify with the plan's command and the Done gates → tick the task in the plan → commit and push to the output branch → write the state (done with evidence, next step).
 
-On the first push to the output branch open the draft PR against the base branch and write its link into the night rules (the only allowed write there).
+On the first push to the output branch open the draft PR against the base branch and write its link into the night rules (the only allowed write there). If the draft PR consent is no, open none; the morning lists the output branch instead.
 
 **Done** means the plan's verification command, every Done gate and CI are green. Do not wait for CI: mark the task `čeká na CI` (waiting for CI) and check it at the next task boundary or after the next wake-up. A red CI from your own change is fixed under the two-attempt limit.
 
@@ -30,7 +30,7 @@ Never create a handover: the night file is the handover. Never create a schedule
 
 ## End of the run
 The run ends when the queue is empty, the latest end time (`Konec nejpozději`) passed, or the stop-loss hit. Then:
-1. `pre-done` as `skilly-kdy-ktery` requires (not the personal trial rule X1);
+1. `pre-done` as `skilly-kdy-ktery` requires (not a personal trial rule); a step that would need the user (a UI walk, a question) becomes a morning question;
 2. ticks in the plans, `**Stav provedení:** hotovo` for a finished plan;
 3. the morning summary into the night file, state `skončeno`;
 4. phone notification if the preparation allowed it;

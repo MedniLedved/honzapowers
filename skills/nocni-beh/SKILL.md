@@ -8,6 +8,7 @@ description: Use when the user wants to prepare work that runs unattended overni
 One skill, three modes. The **night file** (`docs/handover/YYYY-MM-DD-nocni-beh-<topic>.md`) is the single source of truth and is also the handover. Nothing depends on conversation memory.
 
 ## Pick the mode
+0. A start or wake-up text names this skill and a night file that is `skončeno` → end at once without writing (a scheduled task the night could not disable). Never fall through to preparation without the user.
 1. A start or wake-up text names `honzapowers:nocni-beh` and a night file whose state is `běží` → **run**: read `${CLAUDE_SKILL_DIR}/beh.md`.
 2. The night file is `skončeno` and the user asks for the result or starts the day → **morning**: read `${CLAUDE_SKILL_DIR}/rano.md`.
 3. Otherwise (the user wants to prepare night work) → **preparation**: read `${CLAUDE_SKILL_DIR}/priprava.md` and fill the night file from `${CLAUDE_SKILL_DIR}/sablona.md`.
@@ -25,7 +26,7 @@ The path in the start or wake-up text is the authority, not "the newest handover
 - The diff may change only files named by the queued plans. Anything else is a gate.
 - Fix a red CI caused by your own change; each attempt counts toward the two-attempt limit.
 - In the night run, never create a scheduled task. Only fire the one from the preparation (`fire_trigger`) and disable it at the end.
-- Never write project lessons (rules, skills, project criteria) at night. Collect lesson candidates in the night file section `Kandidáti na poznatek`.
+- Never write project lessons (rules, skills, project criteria) at night. Collect lesson candidates in `Kandidáti na poznatek`, part of `Stav`.
 - Night rules never change at night; only the state section `Stav` is rewritten. The single allowed write to `Pravidla noci` is the draft PR link.
 
 User rules take precedence over this skill; this skill only interprets them for the night.
