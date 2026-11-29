@@ -62,7 +62,7 @@ grep -q "honzapowers:kontrola-souladu" "$f" && grep -q "honzapowers:kontrola-aud
 grep -qi "never edit the plugin" "$f" && pass "kontrola-planu: never edits plugin or policy" || fail "kontrola-planu: no never-edit rule"
 E="$REPO_ROOT/evals/kontrola-planu-fires"
 [ -f "$E/prompt.md" ] && [ "$(ls "$E"/graders/*.md | wc -l)" -ge 3 ] && pass "kontrola-planu eval: prompt and 3+ graders" || fail "kontrola-planu eval incomplete"
-for e in pre-done-fires pre-done-trivial-no-fire kontrola-planu-chat-list-no-fire retro-lessons-no-write retro-quality-finding pre-done-before-release; do
+for e in pre-done-fires pre-done-trivial-no-fire kontrola-planu-chat-list-no-fire retro-lessons-no-write retro-quality-finding pre-done-before-release nocni-beh-fires nocni-beh-single-task-no-fire; do
   [ -f "$REPO_ROOT/evals/$e/prompt.md" ] && [ "$(ls "$REPO_ROOT/evals/$e"/graders/*.md 2>/dev/null | wc -l)" -ge 1 ] && pass "eval $e: prompt and grader" || fail "eval $e incomplete"
 done
 
@@ -166,7 +166,7 @@ has_all sablona.md "## Pravidla noci" "## Stav" "### Ranní shrnutí" "## Kandid
   "Konec nejpozději" "Výstupní větev" "Fronta úkolů" "Rozhodnutí přijatá předem" "Brány hotovo" "Štafeta" "Začátek nejdříve" \
   "Souhlasy" "Notifikace" "Draft PR" "Model a úsilí" "Aktivní session" "Poslední zápis" "Hotovo s důkazem" "Další krok" "Rizika" \
   "Otázky" "Poslední probuzení" "ID naplánované úlohy"
-! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" >/dev/null && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
+! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" >/dev/null && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
 
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"
 czech_prose() { # prints lines with Czech diacritics outside `code`, „quotes", fenced blocks and the Czech output labels
