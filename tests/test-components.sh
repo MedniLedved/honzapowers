@@ -169,6 +169,10 @@ has_all sablona.md "## Pravidla noci" "## Stav" "### Ranní shrnutí" "### Kandi
 # pre-done findings: finished night on wake-up, draft PR consent, candidates inside Stav, G1 scope, stop-loss counting, no personal rule
 has_all SKILL.md "is \`skončeno\` → end at once without writing" "scheduled task's wake-up text, not a message from the user" "stops only that task and the tasks that depend on it" "Count only tasks you started"
 has_all beh.md "If the draft PR consent is no" "\`Štafeta: ne\`"
+# deferred minors: latest end time on wake-up, lost work in a new container, trial fire on the fallback path, precise morning pins
+has_all beh.md "Past the latest end time" "record the lost piece under risks"
+has_all priprava.md "Fire that task once too"
+has_all rano.md "numbered decisions ordered by urgency, each with a default proposal" "Decisions include tasks marked \`čeká na CI\`"
 sed -n '/^## Stav/,$p' "$N/sablona.md" | grep -q '^### Kandidáti na poznatek' && pass "nocni-beh sablona.md: lesson candidates inside Stav" || fail "nocni-beh sablona.md: lesson candidates outside Stav"
 ! grep -rq 'X1' "$N" && pass "nocni-beh: no personal rule reference" || fail "nocni-beh: names a personal rule"
 z="$(grep -n '^0\. ' "$N/SKILL.md" | cut -d: -f1)"; o="$(grep -n '^1\. ' "$N/SKILL.md" | cut -d: -f1)"

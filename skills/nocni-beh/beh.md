@@ -7,8 +7,8 @@ Every fire of the scheduled task is a new session with a fresh context. The nigh
 2. **Lock.** The state holds the active session (`Aktivní session`) and the last write (`Poslední zápis`, a time with time zone, updated with every commit of the night file).
    - Last write within 70 minutes and another session holds the lock → end at once, write nothing.
    - Older or released → take it over: write this session and the time, commit and push, then recover.
-3. **Recover after an interruption.** Commit uncommitted changes only when the plan's verification command passes. Otherwise put them into `git stash` and record that under risks. Never keep fixing red leftovers you do not remember. Check tasks marked `čeká na CI` from before.
-4. Before the earliest start (if set) only record the check, release the lock and end.
+3. **Recover after an interruption.** Commit uncommitted changes only when the plan's verification command passes. Otherwise put them into `git stash` and record that under risks. Never keep fixing red leftovers you do not remember. If the state names a piece in progress but the tree is clean and no commit holds it (a new container), record the lost piece under risks and redo it from the plan. Check tasks marked `čeká na CI` from before.
+4. Before the earliest start (if set) only record the check, release the lock and end. Past the latest end time (`Konec nejpozději`) start no new task: go to the end of the run.
 5. Write the last wake-up and continue with the loop.
 
 ## Loop over the queue (in order)
