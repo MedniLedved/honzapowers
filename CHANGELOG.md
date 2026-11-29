@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 — 2026-11-29
+- **`handover`:** předávací věta v cloudu podle stavu větve. Před commitem handoveru se spočítá nesloučená práce proti integrační větvi (z `AGENTS.md`/`CLAUDE.md`, jinak výchozí větev repa). Nesloučená práce ⇒ pokračuj na staré větvi s povolením pushe; vše sloučené ⇒ nová session na své přidělené větvi, založené ze staré (`git checkout -B`), protože nová session vzniká z výchozí větve. Po squash merge zůstává staré chování.
+- Policy a hooky beze změny.
+
 ## 0.9.0 — 2026-11-29
 - **Nový skill `nocni-beh`:** příprava noční práce ve dne (fronta úkolů s plány po `kontrola-planu`, otázky a brány v jedné zprávě, brány hotovo, noční soubor jako handover, hodinová úloha se zkušebním spuštěním), běh v noci bez čekání na odpověď (zámek, obnova po přerušení, štafeta po každém dokončeném úkolu, stop-loss, kandidáti na poznatek místo zápisu) a ranní shrnutí s očíslovanými rozhodnutími.
 - **Evals:** `nocni-beh-fires`, `nocni-beh-single-task-no-fire`.
