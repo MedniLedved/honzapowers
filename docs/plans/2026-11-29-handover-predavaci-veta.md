@@ -1,10 +1,12 @@
 # Handover: předávací věta podle stavu větve – plán
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline, S1). Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline, S1). Steps use checkbox (`- [x]`) syntax.
 
 **Goal:** Předávací věta v `skills/handover/SKILL.md` § 3 bod 5 sama rozliší, jestli na pracovní větvi v cloudu zbývá nesloučená práce (pokračuj na ní), nebo je vše sloučené (nová session na své přidělené větvi, založené ze staré větve).
 
 **Architecture:** Jen text skillu a statické testy. Hook `hooks/session-start` se nemění (detekce by potřebovala `git fetch` při každém startu).
+
+**Stav provedení:** hotovo, vydáno jako 0.9.1 (PR do `main`)
 
 **Stav:** kontrola 2026-11-29: 4 nálezy, opraveno 3, otázky 1, zamítnuto 0.
 
@@ -51,17 +53,17 @@ grep -qF 'git checkout -B "$(git branch --show-current)" origin/<branch>' "$HS" 
 
 **Files:** žádné v repu; skript a repa jen ve scratchpadu.
 
-- [ ] Ve scratchpadu vytvořit bare repo `origin` s větvemi `main` (výchozí), `dev` (o 2 commity napřed) a pracovní `work` z `dev`.
-- [ ] Scénář (a): `work` má 1 nesloučený commit ⇒ `git rev-list --count origin/dev..HEAD` = 1 ⇒ věta se starou větví a povolením pushe.
-- [ ] Scénář (b): `work` sloučená do `dev` (fast-forward) ⇒ počet 0; pak commit handoveru na `work`, push; nový klon na větvi `new` z `main` provede `git fetch origin work && git checkout -B "$(git branch --show-current)" origin/work` ⇒ `HEAD` = `origin/work`, soubor handoveru existuje.
-- [ ] Scénář (b'): `main` není předkem `dev` (vlastní commit na `main`) ⇒ stejný příkaz projde.
-- [ ] Ověření: skript vypíše `a: 1`, `b: 0`, `b: handover ok`, `b': handover ok`. Task 2 se odškrtne v commitu Tasku 3.
+- [x] Ve scratchpadu vytvořit bare repo `origin` s větvemi `main` (výchozí), `dev` (o 2 commity napřed) a pracovní `work` z `dev`.
+- [x] Scénář (a): `work` má 1 nesloučený commit ⇒ `git rev-list --count origin/dev..HEAD` = 1 ⇒ věta se starou větví a povolením pushe.
+- [x] Scénář (b): `work` sloučená do `dev` (fast-forward) ⇒ počet 0; pak commit handoveru na `work`, push; nový klon na větvi `new` z `main` provede `git fetch origin work && git checkout -B "$(git branch --show-current)" origin/work` ⇒ `HEAD` = `origin/work`, soubor handoveru existuje.
+- [x] Scénář (b'): `main` není předkem `dev` (vlastní commit na `main`) ⇒ stejný příkaz projde.
+- [x] Ověření: skript vypíše `a: 1`, `b: 0`, `b: handover ok`, `b': handover ok`. Task 2 se odškrtne v commitu Tasku 3.
 
 ## Task 3: Vydání 0.9.1
 
 **Files:** `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `CHANGELOG.md`, tento plán.
 
-- [ ] Verze `0.9.1` v obou souborech; záznam v `CHANGELOG.md` (česky, jedna odrážka).
-- [ ] Odškrtnout tasky a přidat `**Stav provedení:** hotovo` do hlavičky tohoto plánu.
-- [ ] Ověření: `bash tests/run-tests.sh` ⇒ `ALL PASS`; `claude plugin validate --strict .`, pokud je CLI dostupné, jinak to hlídá CI.
-- [ ] Commit, push na `claude/festive-davinci-5xgkwz`, draft PR do `main`. Tag `honzapowers--v0.9.1` až po merge a jen se souhlasem uživatele (`docs/vydani.md` bod 4, nevratné).
+- [x] Verze `0.9.1` v obou souborech; záznam v `CHANGELOG.md` (česky, jedna odrážka).
+- [x] Odškrtnout tasky a přidat `**Stav provedení:** hotovo` do hlavičky tohoto plánu.
+- [x] Ověření: `bash tests/run-tests.sh` ⇒ `ALL PASS`; `claude plugin validate --strict .`, pokud je CLI dostupné, jinak to hlídá CI.
+- [x] Commit, push na `claude/festive-davinci-5xgkwz`, draft PR do `main`. Tag `honzapowers--v0.9.1` až po merge a jen se souhlasem uživatele (`docs/vydani.md` bod 4, nevratné).
