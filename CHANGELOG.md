@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2 — 2026-11-29
+- **`nocni-beh`:** opravy z opakovaných revizí `pre-done`. Odložení rozpracované práce je jen `git stash push --include-untracked -- <pracovní soubory úkolu>` (nové soubory z TDD se dřív neuložily a výstup setupu čerstvého kontejneru se nesmí ukládat ani mazat). Obnova po přerušení má tři výslovné případy (nezačato / commit při zelené bráně / stash při červené); commit i kontrola čistoty se týkají jen pracovních souborů, commit vždy nese noční soubor, ve smyčce se nepoužívá `git add -A`. Zámek se commituje jako samotný noční soubor. Spec srovnaný s pořadím konce běhu.
+- Policy a hooky beze změny.
+
 ## 0.9.1 — 2026-11-29
 - **`handover`:** předávací věta v cloudu podle stavu větve. Před commitem handoveru se spočítá nesloučená práce proti integrační větvi (z `AGENTS.md`/`CLAUDE.md`, jinak výchozí větev repa). Nesloučená práce ⇒ pokračuj na staré větvi s povolením pushe; vše sloučené ⇒ nová session na své přidělené větvi, založené ze staré (`git checkout -B`), protože nová session vzniká z výchozí větve. Po squash merge zůstává staré chování.
 - Policy a hooky beze změny.
