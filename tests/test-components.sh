@@ -293,7 +293,7 @@ grep -qF 'pak úloha, kterou noc nevypnula, pak úkoly „čeká na CI“' "$S" 
 # pre-done after 0.9.0 merge: transport failures retried, every commit carries the night file, heartbeat and counted redos,
 # relay exception first, initial values, Štafeta ano on the main path, spec in sync
 has_all beh.md "retry it up to three times" "Every commit made while holding the lock includes the night file" "a heartbeat" "counts as a fix attempt" \
-  "commit the work and the night file together and push"
+  "commit the work and the night file together (never"
 has_all SKILL.md "a transport failure is retried first"
 r="$(sed -n '/^## Hand-off/,/^## End of the run/p' "$N/beh.md" | sed -n 2p)"
 printf '%s' "$r" | grep -qF 'Štafeta: ne' && pass "nocni-beh beh.md: no-relay exception before the hand-off steps" || fail "nocni-beh beh.md: no-relay exception after the hand-off steps"
@@ -318,7 +318,9 @@ has_all beh.md "git stash push --include-untracked -- <work files>"
 grep -qF 'git stash -u`' "$N/beh.md" && fail "nocni-beh beh.md: bare git stash -u" || pass "nocni-beh beh.md: no bare git stash -u"
 has_all beh.md "the paths the plan names for the task" "leave untracked files alone"
 # round 6: recovery has three explicit cases, commit and cleanliness are scoped to work files, lock commit is the night file alone
-has_all beh.md "three cases" "no work file is changed" "commit only the work files" "commit the night file alone and push"
+has_all beh.md "three cases" "no work file is changed" "commit the night file alone and push"
+# round 7: recovery commit carries the night file; (a) touches no file but the general checks still run; whole piece redone
+has_all beh.md "commit the work files together with the night file" "touch no file" "In every case, then" "redo the whole piece from its first step" "never \`git add -A\` in the loop"
 grep -qF 'the tree is clean' "$N/beh.md" && fail "nocni-beh beh.md: 'the tree is clean' unscoped" || pass "nocni-beh beh.md: cleanliness scoped to work files"
 ! grep -qiF 'every commit of the night' "$N/beh.md" && pass "nocni-beh beh.md: no 'every commit of the night'" || fail "nocni-beh beh.md: still 'every commit of the night'"
 e="$(sed -n '/^## End of the run/,$p' "$N/beh.md")"
