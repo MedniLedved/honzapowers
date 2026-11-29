@@ -112,7 +112,7 @@ Každé spuštění úlohy je **nová session s čerstvým kontextem**. **Zdroje
 3. **Zámek:** Stav má „aktivní session“ (ID session) a „poslední zápis“ (čas s časovým pásmem; aktualizuje se s každým commitem noci).
    - Zámek čerstvý (poslední zápis do 70 minut) → session hned skončí, nic nezapíše.
    - Zámek starší nebo uvolněný → session ho převezme (zapíše sebe a čas, commit a push) a obnoví stav podle bodu 4.
-4. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika). Ověří stav „čeká na CI“ z minula.
+4. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika). Ověří stav „čeká na CI“ z minula. Commit noci, který nemění noční soubor, je cizí (hledá se jen od commitu, který noční soubor přidal): zapíše ho do rizik a jde na konec běhu.
 5. Zapíše „poslední probuzení“ a pokračuje smyčkou.
 
 Noc úlohy **nezakládá**. Bez štafety (náhradní cesta z 6.1) je jedna session s úlohou do ní a zámek jen chrání před souběhem. Bez úlohy vůbec jede jedna session do resetu limitu; ráno se vypíše rozpracované. *(moje volba)*
@@ -125,7 +125,7 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 **Hotovo** = ověřovací příkaz z plánu i všechny brány hotovo zelené a CI zelená. Na CI se nečeká: úkol dostane stav „čeká na CI“ a CI se ověří na další hranici úkolu (nebo po probuzení). Červená CI z vlastní změny se opravuje podle 6.3.
 
 **Konec běhu** nastane, když: fronta je prázdná, nebo uplynul čas „konec nejpozději“, nebo zasáhl stop-loss (sekce 6.3). Pak:
-1. `pre-done` podle `skilly-kdy-ktery` (ne podle osobního pravidla X1; to je zkušební a osobní);
+1. `pre-done` podle `skilly-kdy-ktery` (ne podle osobního zkušebního pravidla uživatele);
 2. odškrtnutí v plánech, u hotového plánu řádek `**Stav provedení:** hotovo`;
 3. ranní shrnutí do nočního souboru, stav „skončeno“;
 4. notifikace na telefon, pokud ji příprava povolila;
@@ -148,7 +148,7 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 - Pravidla noci se v noci nemění; přepisuje se jen Stav.
 
 ### 6.4 Ráno
-1. Přečte noční soubor na výstupní větvi (kopie na větvi přípravy je zastaralá), ověří stav draft PR a CI (pomocí GitHub nástrojů). Přerušenou noc ukončí: nejdřív vypne plánovanou úlohu, pak zapíše stav „skončeno“ (přerušená noc) a pushne; nevypnutá úloha je první rozhodnutí.
+1. Přečte noční soubor na výstupní větvi (kopie na větvi přípravy je zastaralá), ověří stav draft PR a CI (pomocí GitHub nástrojů). Přerušenou noc ukončí: nejdřív vypne plánovanou úlohu, pak zapíše stav „skončeno“ (přerušená noc, nebo „noc se nespustila“, když jsou poslední zápis i poslední probuzení prázdné) a pushne; nevypnutá úloha je první rozhodnutí.
 2. Vypíše ranní shrnutí: 3 věty, tabulku hotovo / rozpracováno / zablokováno, a **očíslovaná rozhodnutí** seřazená podle naléhavosti, každé s výchozím návrhem. Mezi rozhodnutí patří i úkoly „čeká na CI“ podle aktuální CI a nevypnutá úloha.
 3. Předloží **kandidáty na poznatek** ke schválení; schválené zapíše jen tam, kam patří podle pravidel projektu.
 4. Odpovědi uživatele propíše do plánů (a do nočního souboru jako uzavřené).
