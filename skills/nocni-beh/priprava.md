@@ -11,10 +11,10 @@ Goal: everything the night needs is decided now, so nothing waits for a yes at n
    - The scheduled-task tool is available (cloud only).
    - **Done gates:** ask the user which project commands must be green before a task counts as done (tests, lint, build). This skill knows none and prescribes none.
    - The night runs in permission mode auto. Do not try it for real now. If auto rejects a push, a scheduled task or a GitHub tool at night, that is a rejected action, i.e. a gate, and the run continues with what works (for example commits without a push).
-5. **Gates.** Ask one question covering all gates at once: preparation branch and base branch, push to the output branch, draft PR, the scheduled task, model and effort, scope (the queue), prohibitions, phone notification, optional earliest start (for example the limit reset time). The answer is the consent that replaces yes at night. An unanswered gate is not allowed: defaults do not apply to gates. Without consent to push to the output branch and to the scheduled task the night does not start.
-6. **Night file.** Fill it from the template. The initial state is `běží` with an empty active session (`Aktivní session`). Commit and push.
+5. **Gates.** Ask one question covering all gates at once: preparation branch and base branch, push to the output branch, draft PR, the scheduled task, model and effort, the latest end time with time zone (`Konec nejpozději`), scope (the queue), prohibitions, phone notification, optional earliest start (for example the limit reset time). The answer is the consent that replaces yes at night. An unanswered gate is not allowed: defaults do not apply to gates. Without consent to push to the output branch and to the scheduled task the night does not start.
+6. **Night file.** Fill it from the template. The initial state is `běží` with an empty active session (`Aktivní session`). Commit it, then create the output branch from the preparation branch and push both. From now on the night file lives on the output branch; the night reads and writes it only there.
 7. **Scheduled task** (cloud), only on the user's explicit sentence from step 5 or through their approval of the tool call:
-   - type "new session on every fire" (`create_new_session_on_fire`), model from step 5;
+   - type "new session on every fire" (`create_new_session_on_fire`), model from step 5; effort cannot be set on a scheduled task, so say so when the user asked for one;
    - the wake-up text names `honzapowers:nocni-beh`, the night-file path, the preparation branch and the output branch;
    - write the task ID into `Pravidla noci`, commit and push.
 8. **Trial fire.** Fire it once now (`fire_trigger`) while the user is here, and verify the new session has the repo and can push to the output branch: after `git fetch` the output branch shows a commit that takes the lock. This fire is also the start of the night; before the earliest start the session only records the check and ends.
@@ -22,4 +22,4 @@ Goal: everything the night needs is decided now, so nothing waits for a yes at n
    - If that is refused too, print the wake-up text and the frequency for the user to create the task by hand on the web.
    - Outside the cloud print the start prompt to paste and stop.
 
-Write the output branch into the night rules. The night session opens the draft PR against the base branch on its first push and writes the link into the night rules.
+Write the output branch into the night rules. If the draft PR is allowed, the night session opens it against the base branch on its first push and writes the link into the night rules.

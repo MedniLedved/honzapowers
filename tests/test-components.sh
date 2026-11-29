@@ -172,6 +172,10 @@ has_all beh.md "If the draft PR consent is no" "\`Štafeta: ne\`"
 # deferred minors: latest end time on wake-up, lost work in a new container, trial fire on the fallback path, precise morning pins
 has_all beh.md "Past the latest end time" "record the lost piece under risks"
 has_all priprava.md "Fire that task once too"
+# code review: night file lives on the output branch, lock holds, latest end time asked, interrupted night in the morning
+has_all beh.md "switch to the output branch and read the night file there" "refresh \`Poslední zápis\` with every commit" "If the lock push is rejected, end without writing" "this session still holds the lock" "\`Zakázané\`"
+has_all priprava.md "create the output branch from the preparation branch" "latest end time with time zone" "effort cannot be set on a scheduled task"
+has_all SKILL.md "no night file on the output branch" "or \`běží\` with the last write older than two hours" "plus the night file"
 has_all rano.md "numbered decisions ordered by urgency, each with a default proposal" "Decisions include tasks marked \`čeká na CI\`"
 sed -n '/^## Stav/,$p' "$N/sablona.md" | grep -q '^### Kandidáti na poznatek' && pass "nocni-beh sablona.md: lesson candidates inside Stav" || fail "nocni-beh sablona.md: lesson candidates outside Stav"
 ! grep -rq 'X1' "$N" && pass "nocni-beh: no personal rule reference" || fail "nocni-beh: names a personal rule"

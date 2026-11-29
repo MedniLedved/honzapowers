@@ -75,7 +75,7 @@ skills/nocni-beh/
 - noční soubor je ve stavu „skončeno“ a uživatel se ptá na výsledek nebo začíná den → **ráno**;
 - jinak (uživatel chce připravit noční práci) → **příprava**.
 
-Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „nejnovější handover“ z `session-start`. Když text cestu nejmenuje a nejnovější noční soubor je „běží“, ale jeho poslední probuzení je starší než dvě hodiny, skill ho bere jako přerušený běh. V režimu ráno to zapíše jako riziko a běh sám neobnovuje. *(moje volba)*
+Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „nejnovější handover“ z `session-start`. Když text cestu nejmenuje a nejnovější noční soubor je „běží“, ale jeho poslední zápis je starší než dvě hodiny, skill ho bere jako přerušený běh. V režimu ráno to zapíše jako riziko a běh sám neobnovuje. *(moje volba)*
 
 ## 6. Režimy
 ### 6.1 Příprava
