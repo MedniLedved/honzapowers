@@ -320,12 +320,12 @@ has_all beh.md "the paths the plan names for the task" "leave untracked files al
 # round 6: recovery has three explicit cases, commit and cleanliness are scoped to work files, lock commit is the night file alone
 has_all beh.md "three cases" "no work file is changed" "commit the night file alone and push"
 # round 7: recovery commit carries the night file; (a) touches no file but the general checks still run; whole piece redone
-has_all beh.md "commit the work files together with the night file" "touch no file" "In every case, then" "redo the whole piece from its first step" "never \`git add -A\` in the loop"
+has_all beh.md "commit the work files together with the night file" "touch no file other than the night file" "In every case, then" "redo the whole piece from its first step" "never \`git add -A\` in the loop"
 grep -qF 'the tree is clean' "$N/beh.md" && fail "nocni-beh beh.md: 'the tree is clean' unscoped" || pass "nocni-beh beh.md: cleanliness scoped to work files"
 ! grep -qiF 'every commit of the night' "$N/beh.md" && pass "nocni-beh beh.md: no 'every commit of the night'" || fail "nocni-beh beh.md: still 'every commit of the night'"
 e="$(sed -n '/^## End of the run/,$p' "$N/beh.md")"
 p5="$(printf '%s\n' "$e" | grep -n '^5\. commit and push' | cut -d: -f1)"; p6="$(printf '%s\n' "$e" | grep -n '^6\. disable the scheduled task' | cut -d: -f1)"
-[ -n "$p5" ] && [ -n "$p6" ] && pass "nocni-beh beh.md: final push before disabling the task" || fail "nocni-beh beh.md: task disabled before the final push"
+[ -n "$p5" ] && [ -n "$p6" ] && [ "$p5" -lt "$p6" ] && pass "nocni-beh beh.md: final push before disabling the task" || fail "nocni-beh beh.md: task disabled before the final push"
 for w in "se každý commit pushne hned" "45 minutách bez pushe" "a pak znovu ověří stav noci" "krok, který by potřeboval uživatele, se stane ranní otázkou" "vytvoří výstupní větev"; do
   grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
 done
