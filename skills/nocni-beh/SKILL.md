@@ -1,0 +1,34 @@
+---
+name: nocni-beh
+description: Use when the user wants to prepare work that runs unattended overnight, when a start or wake-up text names this skill and a night file, or when reviewing a finished night run in the morning. Not for a single task done now.
+---
+
+# Night run
+
+One skill, three modes. The **night file** (`docs/handover/YYYY-MM-DD-nocni-beh-<topic>.md`) is the single source of truth and is also the handover. Nothing depends on conversation memory.
+
+## Pick the mode
+1. A start or wake-up text names `honzapowers:nocni-beh` and a night file whose state is `běží` → **run**: read `${CLAUDE_SKILL_DIR}/beh.md`.
+2. The night file is `skončeno` and the user asks for the result or starts the day → **morning**: read `${CLAUDE_SKILL_DIR}/rano.md`.
+3. Otherwise (the user wants to prepare night work) → **preparation**: read `${CLAUDE_SKILL_DIR}/priprava.md` and fill the night file from `${CLAUDE_SKILL_DIR}/sablona.md`.
+
+The path in the start or wake-up text is the authority, not "the newest handover" from `session-start`. If no text names a path and the newest night file is `běží` but its last write is older than two hours, treat it as an interrupted run: in morning mode record it as a risk; never resume the run yourself.
+
+## Fixed night rules (run mode)
+- The preparation's approval replaces the user's yes. Anything not in it is a gate.
+- **Never wait for an answer.** Write the question with a default proposal; a task that depends on it is blocked. "The user wanted as much done as possible" never justifies deciding a question that belongs to the user.
+- Proposals that would wait for the user (restart or `/clear`, a handover, the `handover` skill, the `session-start` hook note) are only recorded as questions; then continue. Exception: the `user-prompt-submit` hook note about the context threshold is the signal to hand off (see `beh.md`). It does not forbid work at night, and no handover file is created.
+- A rejected action is a gate (permission, hook, server): never work around it; record it and move on.
+- G1 (new credential, destructive operation, production, push to a shared or default branch other than the output branch) stops only that task and the tasks that depend on it. Dependent tasks stay blocked even "locally" or "with mocks". Other tasks continue.
+- After two failed fixes of the same error, write a question and take the next task.
+- **stop-loss:** two blocked tasks in a row end the whole run.
+- The diff may change only files named by the queued plans. Anything else is a gate.
+- Fix a red CI caused by your own change; each attempt counts toward the two-attempt limit.
+- In the night run, never create a scheduled task. Only fire the one from the preparation (`fire_trigger`) and disable it at the end.
+- Never write project lessons (rules, skills, project criteria) at night. Collect lesson candidates in the night file section `Kandidáti na poznatek`.
+- Night rules never change at night; only the state section `Stav` is rewritten. The single allowed write to `Pravidla noci` is the draft PR link.
+
+User rules take precedence over this skill; this skill only interprets them for the night.
+
+## Language
+This file and the mode files are English. Write the night file, the morning summary and every output label in Czech.

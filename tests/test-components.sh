@@ -21,7 +21,7 @@ for d in "$REPO_ROOT"/skills/*/; do
   [ "${#desc}" -le 300 ] && pass "$name: description ${#desc} <= 300 chars" || fail "$name: description ${#desc} chars"
   words="$(wc -w <"$f" | tr -d ' ')"
   [ "$words" -le 900 ] && pass "$name: body $words <= 900 words" || fail "$name: body $words words"
-  case "$name" in pre-done | kontrola-planu | skilly-kdy-ktery | mesicni-projektove-retro) continue ;; esac # pre-done and kontrola-planu review text, they do not measure a session
+  case "$name" in pre-done | kontrola-planu | skilly-kdy-ktery | mesicni-projektove-retro | nocni-beh) continue ;; esac # pre-done and kontrola-planu review text, they do not measure a session
   grep -q 'scripts/session-metrics" --session "${CLAUDE_SESSION_ID}"' "$f" && pass "$name: runs session-metrics by session id" \
     || fail "$name: does not run session-metrics by session id"
 done
@@ -141,11 +141,34 @@ grep -q 'session-assigned branch' "$S/handover/SKILL.md" && grep -q 'session-ass
   && pass "handover, kontrola-planu: cloud commit to the assigned branch" || fail "handover, kontrola-planu: no cloud commit rule"
 ! grep -q 'Commit and push the handover?' "$S/handover/SKILL.md" && pass "handover: no pre-commit question in cloud" || fail "handover: still asks before commit in cloud"
 
+echo "nocni-beh"
+N="$REPO_ROOT/skills/nocni-beh"
+for f in SKILL.md priprava.md beh.md rano.md sablona.md; do
+  [ -f "$N/$f" ] && pass "nocni-beh: $f exists" || fail "nocni-beh: $f missing"
+done
+has_all() { # <file> <phrase>...; one pass/fail per phrase
+  local f="$1"; shift
+  for w in "$@"; do grep -qF -- "$w" "$N/$f" 2>/dev/null && pass "nocni-beh $f: '$w'" || fail "nocni-beh $f: no '$w'"; done
+}
+has_all SKILL.md "Never wait for an answer" "night file" "stop-loss" "two blocked tasks in a row" "only files named by the queued plans" \
+  "counts toward the two-attempt limit" "older than two hours" "user-prompt-submit" "In the night run, never create a scheduled task" \
+  "lesson candidates" "rejected action is a gate" "Night rules never change at night" "in Czech" \
+  '${CLAUDE_SKILL_DIR}/priprava.md' '${CLAUDE_SKILL_DIR}/beh.md' '${CLAUDE_SKILL_DIR}/rano.md' '${CLAUDE_SKILL_DIR}/sablona.md'
+has_all priprava.md "kontrola-planu" "one message" "An unanswered gate is not allowed" "verification command" "permission mode auto" \
+  "Done gates" "create_new_session_on_fire" "fire_trigger" "create_session" "persistent_session_id" "earliest start" "initial state"
+has_all beh.md "git stash" "only when the plan's verification command passes" "70 minutes" "release the lock" "fire_trigger" \
+  "waiting for CI" "disable the scheduled task" "earliest start" "first push" "skilly-kdy-ktery" "Never create a handover"
+has_all rano.md "numbered" "default" "lesson candidates" "scheduled task" "new session or the next night"
+for f in priprava.md beh.md rano.md; do
+  ! grep -qF 'CLAUDE_SKILL_DIR' "$N/$f" 2>/dev/null && pass "nocni-beh $f: no unsubstituted variable" || fail "nocni-beh $f: CLAUDE_SKILL_DIR is not substituted in non-SKILL files"
+done
+! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" >/dev/null && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
+
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"
 czech_prose() { # prints lines with Czech diacritics outside `code`, „quotes", fenced blocks and the Czech output labels
   awk '/^```/{f=!f; next} !f { l=$0; gsub(/`[^`]*`/, "", l); gsub(/„[^“]*“/, "", l); gsub(/ZAMÍTNOUT|OVĚŘENO|kritický/, "", l); if (l ~ /[ěščřžýáíéůúťďňĚŠČŘŽÝÁÍÉŮÚŤĎŇ]/) print FILENAME ":" FNR ": " substr($0, 1, 60) }' "$1"
 }
-for f in "$REPO_ROOT"/skills/*/SKILL.md "$REPO_ROOT"/skills/mesicni-projektove-retro/analyst-prompt.md "$REPO_ROOT"/agents/*.md; do
+for f in "$REPO_ROOT"/skills/*/SKILL.md "$REPO_ROOT"/skills/mesicni-projektove-retro/analyst-prompt.md "$REPO_ROOT"/skills/nocni-beh/{priprava,beh,rano}.md "$REPO_ROOT"/agents/*.md; do
   n="${f#"$REPO_ROOT"/}"; out="$(czech_prose "$f")"
   [ -z "$out" ] && pass "$n: English prose" || fail "$n: Czech prose: $(printf '%s' "$out" | head -n 2)"
 done

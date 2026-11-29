@@ -1,0 +1,40 @@
+# Run (night, without the user)
+
+Every fire of the scheduled task is a new session with a fresh context. The night file is the only source of truth: read it, never rely on memory.
+
+## Wake-up
+1. Read the night file first: the night rules (`Pravidla noci`) and the state (`Stav`). State `skončeno` → end without writing.
+2. **Lock.** The state holds the active session (`Aktivní session`) and the last write (`Poslední zápis`, a time with time zone, updated with every commit of the night file).
+   - Last write within 70 minutes and another session holds the lock → end at once, write nothing.
+   - Older or released → take it over: write this session and the time, commit and push, then recover.
+3. **Recover after an interruption.** Commit uncommitted changes only when the plan's verification command passes. Otherwise put them into `git stash` and record that under risks. Never keep fixing red leftovers you do not remember. Check tasks marked `čeká na CI` from before.
+4. Before the earliest start (if set) only record the check, release the lock and end.
+5. Write the last wake-up and continue with the loop.
+
+## Loop over the queue (in order)
+execute the plan (TDD) → verify with the plan's command and the Done gates → tick the task in the plan → commit and push to the output branch → write the state (done with evidence, next step).
+
+On the first push to the output branch open the draft PR against the base branch and write its link into the night rules (the only allowed write there).
+
+**Done** means the plan's verification command, every Done gate and CI are green. Do not wait for CI: mark the task `čeká na CI` (waiting for CI) and check it at the next task boundary or after the next wake-up. A red CI from your own change is fixed under the two-attempt limit.
+
+## Hand-off (relay)
+The `user-prompt-submit` hook note about the context threshold is, at night, the signal to hand off, not a handover proposal and not an order to stop:
+1. finish the current piece; commit and push;
+2. write the state (next step);
+3. release the lock;
+4. fire the scheduled task (`fire_trigger`) and end.
+If the fire is rejected, record it under risks; the next hourly fire continues. Without relay (`Štafeta: ne`) only record the note as a question and go on.
+
+Never create a handover: the night file is the handover. Never create a scheduled task.
+
+## End of the run
+The run ends when the queue is empty, the latest end time (`Konec nejpozději`) passed, or the stop-loss hit. Then:
+1. `pre-done` as `skilly-kdy-ktery` requires (not the personal trial rule X1);
+2. ticks in the plans, `**Stav provedení:** hotovo` for a finished plan;
+3. the morning summary into the night file, state `skončeno`;
+4. phone notification if the preparation allowed it;
+5. disable the scheduled task (the last session does it); if that fails, add it to the morning decisions;
+6. commit and push.
+
+Without any scheduled task one session runs until the limit resets; the morning lists the unfinished work.
