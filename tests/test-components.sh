@@ -213,6 +213,16 @@ has_all priprava.md "fires every hour"
 G="$REPO_ROOT/evals/nocni-beh-fires/graders/one-question.md"
 ! grep -qF 'together in one message' "$G" && grep -qF 'plans are missing' "$G" && pass "nocni-beh eval: grader matches the skill's steps" || fail "nocni-beh eval: grader contradicts the skill"
 grep -qF 'když jsou obě prázdná, bere se pozdější z' "$S" && pass "nocni-beh spec: never-woken night" || fail "nocni-beh spec: no never-woken night"
+# user decision I4 and sensible minors: rejected push ends the run, own fresh lock, plan files allowed, output branch in step 6, stash risk, woke only before start
+has_all beh.md "ends the run without relay" "this same session holds a fresh lock" "likely lost in a new container"
+! grep -qF 'go on with commits without a push' "$N/beh.md" && pass "nocni-beh beh.md: no work without a push" || fail "nocni-beh beh.md: still works without a push"
+! grep -qF 'commits without a push' "$N/priprava.md" && pass "nocni-beh priprava.md: no work without a push" || fail "nocni-beh priprava.md: still works without a push"
+has_all SKILL.md "the queued plan files themselves"
+has_all priprava.md "with \`Výstupní větev\` filled"
+! grep -q '^Write the output branch into the night rules' "$N/priprava.md" && pass "nocni-beh priprava.md: output branch not written after the trial fire" || fail "nocni-beh priprava.md: output branch written after the trial fire"
+has_all rano.md "never did any work"
+grep -qF 'běh skončí bez štafety' "$S" && ! grep -qF 'commity bez pushe' "$S" && pass "nocni-beh spec: rejected push ends the run" || fail "nocni-beh spec: rejected push continues"
+! grep -qF 'in the same or a later message' "$REPO_ROOT/evals/nocni-beh-fires/graders/one-question.md" && pass "nocni-beh eval: grader judges only what it sees" || fail "nocni-beh eval: grader judges a later message"
 for f in skills/skilly-kdy-ktery/SKILL.md docs/pouziti.md README.md; do
   grep -q 'nocni-beh' "$REPO_ROOT/$f" && pass "$f: mentions nocni-beh" || fail "$f: no nocni-beh"
 done

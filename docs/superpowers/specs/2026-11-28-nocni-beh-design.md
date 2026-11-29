@@ -89,9 +89,9 @@ Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „ne
    - klíče (L6): úkol, který by potřeboval nový klíč, se do noci nebere;
    - dostupnost nástroje pro plánované úlohy;
    - **brány hotovo**: s uživatelem zjistí příkazy projektu, které musí být zelené, než je úkol hotový (testy, lint, build). Skill žádné konkrétní nezná ani nevnucuje;
-   - režim oprávnění (noční session poběží v `auto`). Příprava ho nezkouší naostro. Když v noci `auto` odmítne push, plánovanou úlohu nebo nástroj GitHubu, je to odmítnutá akce, tedy brána (6.3), a běh pokračuje tím, co jde (například commity bez pushe). *(moje volba)*
+   - režim oprávnění (noční session poběží v `auto`). Příprava ho nezkouší naostro. Když v noci `auto` odmítne push, plánovanou úlohu nebo nástroj GitHubu, je to odmítnutá akce, tedy brána (6.3). Odmítnutá plánovaná úloha nebo nástroj GitHubu zastaví jen to, co je potřebuje; po odmítnutém pushi (jiném než non-fast-forward) běh skončí bez štafety, protože nepushnuté commity se v novém kontejneru ztratí. *(rozhodnutí uživatele 2026-11-29, nahrazuje dřívější „běh pokračuje bez pushe“)*
 5. Položí **jednu otázku na všechny brány** najednou: větev a základní větev, push, draft PR, plánovaná úloha, model a úsilí, rozsah (fronta), zákazy, notifikace na telefon. Odpověď je souhlas, který v noci nahrazuje „ano“. Brána, na kterou uživatel neodpoví, **není povolená** (u bran neplatí výchozí návrh). Bez souhlasu s pushem na výstupní větev a s plánovanou úlohou noc nezačne. *(moje volba)* Volitelně „začátek nejdříve“ (třeba čas resetu limitu).
-6. Vyplní noční soubor podle `sablona.md` (počáteční Stav `běží`, aktivní session prázdná), commitne ho a pushne.
+6. Vyplní noční soubor podle `sablona.md` (vyplněná výstupní větev, počáteční Stav `běží`, aktivní session prázdná), commitne ho a pushne.
 7. Založí **hodinovou úlohu** (v cloudu), jen na výslovnou větu uživatele z bodu 5 nebo přes jeho potvrzení nástroje:
    - typ „při každém spuštění nová session“ (`create_new_session_on_fire`), model podle bodu 5;
    - probouzecí text jmenuje `honzapowers:nocni-beh`, cestu k nočnímu souboru, větev přípravy a výstupní větev;
@@ -101,7 +101,7 @@ Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „ne
    - Když nepovolí ani to, vypíše uživateli text a frekvenci úlohy k ručnímu založení ve webu.
    - Mimo cloud vypíše startovní prompt k vložení a skončí.
 
-Výstupní větev zapíše do Pravidel noci. **Draft PR zakládá noční session při prvním pushi** na výstupní větev (proti základní větvi) a odkaz zapíše do Pravidel noci. To je jediný povolený zápis do této sekce. *(moje volba)*
+Výstupní větev je v Pravidlech noci od bodu 6. **Draft PR zakládá noční session při prvním pushi** na výstupní větev (proti základní větvi) a odkaz zapíše do Pravidel noci. To je jediný povolený zápis do této sekce. *(moje volba)*
 
 ### 6.2 Běh
 Každé spuštění úlohy je **nová session s čerstvým kontextem**. **Zdrojem pravdy je vždy noční soubor**: na paměti konverzace nic nezávisí.
@@ -110,7 +110,7 @@ Každé spuštění úlohy je **nová session s čerstvým kontextem**. **Zdroje
 1. Nejdřív přečte noční soubor (Pravidla noci i Stav). Stav „skončeno“ → skončí bez zápisu.
 2. **Kontrola času** před zámkem a obnovou: před „začátkem nejdříve“ session zámek nebere, nic neobnovuje, zapíše jen „poslední probuzení“ a skončí; po „konci nejpozději“ vezme zámek, obnovu přeskočí (necommitnuté změny do `git stash`) a jde rovnou na konec běhu.
 3. **Zámek:** Stav má „aktivní session“ (ID session) a „poslední zápis“ (čas s časovým pásmem; aktualizuje se s každým commitem noci).
-   - Zámek čerstvý (poslední zápis do 70 minut) → session hned skončí, nic nezapíše.
+   - Zámek čerstvý (poslední zápis do 70 minut) a drží ho jiná session → session hned skončí, nic nezapíše; drží-li ho tatáž session (náhradní cesta), pokračuje.
    - Zámek starší nebo uvolněný → session ho převezme (zapíše sebe a čas, commit a push) a obnoví stav podle bodu 4.
 4. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika). Ověří stav „čeká na CI“ z minula. Commit noci, který nemění noční soubor, je cizí (hledá se jen od commitu, který noční soubor přidal): zapíše ho do rizik a jde na konec běhu.
 5. Zapíše „poslední probuzení“ a pokračuje smyčkou.
@@ -148,7 +148,7 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 - Pravidla noci se v noci nemění; přepisuje se jen Stav.
 
 ### 6.4 Ráno
-1. Přečte noční soubor na výstupní větvi (kopie na větvi přípravy je zastaralá), ověří stav draft PR a CI (pomocí GitHub nástrojů). Přerušenou noc ukončí: nejdřív vypne plánovanou úlohu, pak zapíše stav „skončeno“ (přerušená noc, nebo „noc se nespustila“, když jsou poslední zápis i poslední probuzení prázdné) a pushne; nevypnutá úloha je první rozhodnutí.
+1. Přečte noční soubor na výstupní větvi (kopie na větvi přípravy je zastaralá), ověří stav draft PR a CI (pomocí GitHub nástrojů). Přerušenou noc ukončí: nejdřív vypne plánovanou úlohu, pak zapíše stav „skončeno“ (přerušená noc, nebo „noc se nespustila“, když je poslední zápis prázdný: noc nic neudělala, nanejvýš se probudila před začátkem nejdříve) a pushne; nevypnutá úloha je první rozhodnutí.
 2. Vypíše ranní shrnutí: 3 věty, tabulku hotovo / rozpracováno / zablokováno, a **očíslovaná rozhodnutí** seřazená podle naléhavosti, každé s výchozím návrhem. Mezi rozhodnutí patří i úkoly „čeká na CI“ podle aktuální CI a nevypnutá úloha.
 3. Předloží **kandidáty na poznatek** ke schválení; schválené zapíše jen tam, kam patří podle pravidel projektu.
 4. Odpovědi uživatele propíše do plánů (a do nočního souboru jako uzavřené).
