@@ -1,7 +1,11 @@
 # Changelog
 
-## Nepublikováno
-- **`skilly-kdy-ktery`:** `pre-done` nahrazuje `superpowers:requesting-code-review`; obě revize se nad stejným diffem nespouštějí, ani když o ni požádá jiný skill Superpowers (např. `subagent-driven-development`). Policy beze změny.
+## 0.9.0 — 2026-11-29
+- **Nový skill `nocni-beh`:** příprava noční práce ve dne (fronta úkolů s plány po `kontrola-planu`, otázky a brány v jedné zprávě, brány hotovo, noční soubor jako handover, hodinová úloha se zkušebním spuštěním), běh v noci bez čekání na odpověď (zámek, obnova po přerušení, štafeta po každém dokončeném úkolu, stop-loss, kandidáti na poznatek místo zápisu) a ranní shrnutí s očíslovanými rozhodnutími.
+- **Evals:** `nocni-beh-fires`, `nocni-beh-single-task-no-fire`.
+- **Napojení:** `skilly-kdy-ktery`, `docs/pouziti.md`, README.
+- **`skilly-kdy-ktery`:** `pre-done` nahrazuje `superpowers:requesting-code-review`; obě revize se nad stejným diffem nespouštějí, ani když o ni požádá jiný skill Superpowers (např. `subagent-driven-development`).
+- Policy a hooky beze změny.
 
 ## 0.8.0 — 2026-11-27
 - **`pre-done`:** před nevratným krokem po dřívějším `pre-done` revizor prochází jen diff od posledního `pre-done`, ne celou větev.
