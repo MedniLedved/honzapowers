@@ -201,10 +201,18 @@ sed -n '/^## Stav/,$p' "$N/sablona.md" | grep -q '^### Kandidáti na poznatek' &
 ! grep -rq 'X1' "$N" && pass "nocni-beh: no personal rule reference" || fail "nocni-beh: names a personal rule"
 z="$(grep -n '^0\. ' "$N/SKILL.md" | cut -d: -f1)"; o="$(grep -n '^1\. ' "$N/SKILL.md" | cut -d: -f1)"
 [ -n "$z" ] && [ -n "$o" ] && [ "$z" -lt "$o" ] && pass "nocni-beh SKILL.md: finished-night check comes first" || fail "nocni-beh SKILL.md: finished-night check not first"
+# pre-done before 0.9.0: never-woken night, foreign-commit baseline, hourly task, eval matches the skill, no project data in the spec
+has_all SKILL.md "When both are empty, the last activity is the later of"
+has_all rano.md "noc se nespustila"
+has_all beh.md "git log origin/<preparation branch>..HEAD"
+has_all priprava.md "fires every hour"
+G="$REPO_ROOT/evals/nocni-beh-fires/graders/one-question.md"
+! grep -qF 'together in one message' "$G" && grep -qF 'plans are missing' "$G" && pass "nocni-beh eval: grader matches the skill's steps" || fail "nocni-beh eval: grader contradicts the skill"
+grep -qF 'když jsou obě prázdná, bere se pozdější z' "$S" && pass "nocni-beh spec: never-woken night" || fail "nocni-beh spec: no never-woken night"
 for f in skills/skilly-kdy-ktery/SKILL.md docs/pouziti.md README.md; do
   grep -q 'nocni-beh' "$REPO_ROOT/$f" && pass "$f: mentions nocni-beh" || fail "$f: no nocni-beh"
 done
-! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" >/dev/null && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
+! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" "$S" >/dev/null && ! grep -q "569k" "$S" && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
 
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"
 czech_prose() { # prints lines with Czech diacritics outside `code`, „quotes", fenced blocks and the Czech output labels

@@ -31,7 +31,7 @@ Nový skill `honzapowers:nocni-beh` to rozdělí do tří režimů:
 - Noční session zakládá plánovanou úlohu (zakládá ji jen příprava ve dne).
 - Noční session čeká na odpověď, která do rána nepřijde.
 - Ráno vznikne další handover nebo zápis do `docs/retro/` vedle nočního souboru.
-- Skill obsahuje údaje z konkrétních projektů (názvy prostředí jako „dev“, jména DB, pojmy typu „smíšené cykly“).
+- Skill obsahuje údaje z konkrétních projektů (názvy prostředí, jména databází, interní pojmy projektu).
 
 ## 3. Omezení
 - Pravidla repa (`AGENTS.md`): tělo a popis skillu anglicky; šablona nočního souboru, ranní shrnutí a štítky ve výstupu česky. Název ASCII, malá písmena, pomlčky.
@@ -39,7 +39,7 @@ Nový skill `honzapowers:nocni-beh` to rozdělí do tří režimů:
 - Uživatelská pravidla mají přednost před skillem; skill je jen vykládá pro noc (sekce 6.3).
 - `hooks/session-start` vybírá nejnovější `.md` v `docs/handover` jako handover. Noční soubor tam leží, takže ho noční i ranní session dostanou do kontextu bez další práce. Proto název nočního souboru musí být „nejnovější“ v době běhu (datum přípravy).
 - Nástroj pro plánované úlohy a zakládání sessions existuje jen v cloudu. Mimo cloud skill jen vypíše prompt k vložení.
-- Zkušenost z nočního běhu v jiném projektu: varování hooku o prahu kontextu běh nezastavila (kontext narostl na 569k) a noční session nesměla založit hodinovou úlohu (`create_trigger` zamítl klasifikátor oprávnění). Úlohu proto zakládá příprava, dokud je uživatel u toho.
+- Varování hooku o prahu kontextu samo běh nezastaví a noční session nemusí smět založit plánovanou úlohu (klasifikátor oprávnění ji může zamítnout). Úlohu proto zakládá příprava, dokud je uživatel u toho.
 
 ## 4. Approaches (zvažované cesty)
 **A. Jeden skill se třemi režimy, rozdělený do souborů** *(zvoleno)*
@@ -72,7 +72,7 @@ skills/nocni-beh/
 ```
 **Rozpoznání režimu** (návrh, volba builderu jen ve formulaci):
 - startovní nebo probouzecí text jmenuje `honzapowers:nocni-beh` a cestu k nočnímu souboru, jehož stav je „běží“ → **běh**;
-- noční soubor je ve stavu „skončeno“, nebo „běží“ s poslední aktivitou (pozdější z „poslední zápis“ a „poslední probuzení“) starší než dvě hodiny, a uživatel se ptá na výsledek nebo začíná den → **ráno**;
+- noční soubor je ve stavu „skončeno“, nebo „běží“ s poslední aktivitou (pozdější z „poslední zápis“ a „poslední probuzení“; když jsou obě prázdná, bere se pozdější z prvního commitu nočního souboru na výstupní větvi a „začátku nejdříve“) starší než dvě hodiny, a uživatel se ptá na výsledek nebo začíná den → **ráno**;
 - uživatel píše, noční soubor je „běží“ s poslední aktivitou do dvou hodin nebo před „začátkem nejdříve“ → hlásí „noc ještě běží“, nic nepřipravuje ani nemění;
 - stav se vždy čte z nočního souboru na výstupní větvi; kopie na větvi přípravy je zastaralá;
 - jinak (uživatel chce připravit noční práci) → **příprava**.
