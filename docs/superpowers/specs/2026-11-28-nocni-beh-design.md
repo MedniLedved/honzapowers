@@ -91,11 +91,11 @@ Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „ne
    - **brány hotovo**: s uživatelem zjistí příkazy projektu, které musí být zelené, než je úkol hotový (testy, lint, build). Skill žádné konkrétní nezná ani nevnucuje;
    - režim oprávnění (noční session poběží v `auto`). Příprava ho nezkouší naostro. Když v noci `auto` odmítne push, plánovanou úlohu nebo nástroj GitHubu, je to odmítnutá akce, tedy brána (6.3). Odmítnutá plánovaná úloha nebo nástroj GitHubu zastaví jen to, co je potřebuje; po odmítnutém pushi (jiném než non-fast-forward) běh skončí bez štafety, protože nepushnuté commity se v novém kontejneru ztratí. *(rozhodnutí uživatele 2026-11-29, nahrazuje dřívější „běh pokračuje bez pushe“)*
 5. Položí **jednu otázku na všechny brány** najednou: větev a základní větev, push, draft PR, plánovaná úloha, model a úsilí, konec nejpozději s časovým pásmem, rozsah (fronta), zákazy, notifikace na telefon. Odpověď je souhlas, který v noci nahrazuje „ano“. Brána, na kterou uživatel neodpoví, **není povolená** (u bran neplatí výchozí návrh). Bez souhlasu s pushem na výstupní větev a s plánovanou úlohou noc nezačne. *(moje volba)* Volitelně „začátek nejdříve“ (třeba čas resetu limitu).
-6. Vyplní noční soubor podle `sablona.md` (vyplněná výstupní větev, počáteční Stav `běží`, aktivní session, poslední zápis a poslední probuzení prázdné), commitne ho a pushne.
+6. Vyplní noční soubor podle `sablona.md` (vyplněná výstupní větev, počáteční Stav `běží`, aktivní session, poslední zápis a poslední probuzení prázdné, další krok první úkol „nezačato“, pokusy o opravu prázdné, zablokované po sobě 0), commitne ho a pushne.
 7. Založí **hodinovou úlohu** (v cloudu), jen na výslovnou větu uživatele z bodu 5 nebo přes jeho potvrzení nástroje:
    - typ „při každém spuštění nová session“ (`create_new_session_on_fire`), model podle bodu 5;
    - probouzecí text jmenuje `honzapowers:nocni-beh`, cestu k nočnímu souboru, větev přípravy a výstupní větev;
-   - ID úlohy zapíše do Pravidel noci na výstupní větvi, commitne a pushne tam.
+   - ID úlohy a „štafeta: ano“ zapíše do Pravidel noci na výstupní větvi, commitne a pushne tam.
 8. Úlohu **hned jednou spustí** (`fire_trigger`), dokud je uživatel u toho, a ověří, že nová session má repo a umí pushnout na výstupní větev: na výstupní větvi se objeví commit nové session (`git fetch`): zámek, nebo před „začátkem nejdříve“ záznam probuzení. Toto spuštění je zároveň start noci; před „začátkem nejdříve“ session jen zapíše ověření a skončí. Čeká se nejvýš 15 minut; bez commitu noc nezačne: příprava vypne úlohu, zapíše stav „skončeno“ (noc se nespustila), commitne a pushne a s uživatelem dořeší, co chybí. Když ten push skončí non-fast-forward, je-li noční soubor stále „běží“, pozdní session noc rozjela a úloha se znovu zapne; je-li „skončeno“, zůstane vypnutá. Opakování znamená novou přípravu s novým nočním souborem (novou cestou) a novou výstupní větví. *(moje volba)*
    - **Náhradní cesta**, když příprava úlohu založit nesmí: noční session přes `create_session` (z větve přípravy, `outcome_branch`, režim `auto`, model a úsilí podle bodu 5) a úloha do ní (`persistent_session_id`), bez štafety. Do Pravidel noci na výstupní větvi zapíše „štafeta: ne“ a ID úlohy.
    - Když nepovolí ani to, vypíše uživateli text a frekvenci úlohy k ručnímu založení ve webu. Pak najde ID úlohy (`list_triggers`) a zapíše ho se „štafeta: ano“; když nejde, ID zůstane prázdné, „štafeta: ne“ a do rizik se zapíše ručně založená úloha bez ID (ráno první rozhodnutí). Obojí commitne a pushne na výstupní větev.
@@ -120,7 +120,7 @@ Noc úlohy **nezakládá**. Bez štafety (náhradní cesta z 6.1) je jedna sessi
 **Předání (štafeta).** Session z `create_new_session_on_fire` dostane jediný prompt, takže poznámka hooku `user-prompt-submit` o prahu kontextu během její práce nepřijde. Session proto předává po každém dokončeném úkolu, přesněji po každém úkolu, který opustí smyčku (hotovo, „čeká na CI“, zablokovaný), když ve frontě zbývá úkol, „konec nejpozději“ neuplynul a nezasáhl stop-loss: ověřená práce je commitnutá a pushnutá, neověřené změny zablokovaného úkolu jdou do `git stash` (v rizicích), další krok je další úkol „nezačato“, Stav zapsaný (další krok, pokusy o opravu, zablokované po sobě) → uvolnit zámek (commit a push) → spustit úlohu (`fire_trigger`) → skončit. Když se spuštění odmítne, session si zámek vezme zpět bez obnovy (jen když je stále uvolněný), zapíše odmítnutí do rizik, commitne a pushne a do konce session pokračuje bez štafety. Bez štafety pokračuje dalším úkolem v téže session. *(rozhodnutí uživatele 2026-11-29)*
 
 **Smyčka po úkolech** (z fronty v pořadí)
-provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odškrtnout task v plánu → commit a push na výstupní větev → zapsat Stav (hotovo s důkazem, další krok).
+provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odškrtnout task v plánu → zapsat Stav (hotovo s důkazem, další krok) → commit práce s nočním souborem a push na výstupní větev. Každý commit noci nese noční soubor (obnovený poslední zápis), aby pracovní commit nebyl cizí; po 45 minutách bez commitu session pushne jen noční soubor (heartbeat). Zablokovaný úkol uloží neověřené změny do `git stash` (v rizicích). Ztracený kus se dělá znovu podle plánu a znovu dělaný kus se počítá do pokusů o opravu.
 
 **Hotovo** = ověřovací příkaz z plánu i všechny brány hotovo zelené a CI zelená. Na CI se nečeká: úkol dostane stav „čeká na CI“ a CI se ověří na další hranici úkolu (nebo po probuzení). Červená CI z vlastní změny se opravuje podle 6.3.
 
@@ -141,7 +141,7 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 - Odmítnutá akce (oprávnění, hook, server) je brána: neobcházet ji. Push odmítnutý z jiného důvodu než non-fast-forward ukončí běh (6.2); non-fast-forward ukončí jen session; push, který selže bez odmítnutí (síť, timeout, 5xx), se zkusí znovu nejvýš třikrát; jiná odmítnutá akce se zapíše a zastaví jen to, co ji potřebuje.
 - G1 (nový klíč, destruktivní operace, produkce, push na sdílenou nebo výchozí větev mimo výstupní větev) zastaví jen daný úkol a úkoly na něm závislé. Ostatní pokračují.
 - Po dvou neúspěšných opravách téže chyby zapsat otázku a jít na další úkol. Pokusy se počítají ve Stavu („Pokusy o opravu“, záznam pro úkol a chybu), ne v paměti session: před každým pokusem se zapíše a pushne jen noční soubor a záznam zmizí, až je jeho úkol hotový.
-- **Stop-loss:** dva zablokované úkoly po sobě ukončí celý běh. Počítá se ve Stavu („Zablokované po sobě“); hotový úkol nebo úkol „čeká na CI“ ho nuluje; při 2 běh končí, i po probuzení.
+- **Stop-loss:** dva zablokované úkoly po sobě ukončí celý běh. Počítá se ve Stavu („Zablokované po sobě“); hotový úkol nebo úkol „čeká na CI“ ho nuluje; při 2 běh končí, i po probuzení. Počítají se jen započaté úkoly; úkol přeskočený kvůli závislosti se nepočítá.
 - Diff smí měnit jen soubory, které jmenují plány z fronty, soubory plánů z fronty (odškrtnutí, `**Stav provedení:**`) a noční soubor. Jinak je to brána.
 - Červenou CI způsobenou vlastní změnou opravit; každý pokus se počítá do limitu dvou oprav.
 - Nikdy nečekat na odpověď. Otázka se zapíše s výchozím návrhem; úkol, který na ní závisí, je zablokovaný.
@@ -184,7 +184,7 @@ Cesta: `docs/handover/RRRR-MM-DD-nocni-beh-<tema>.md` (datum přípravy). Česky
 1. V noci se objeví otázka → zapsat ji s výchozím návrhem a pokračovat dalším úkolem.
 2. Úkol vyžaduje migraci do produkce → úkol se zastaví, závislé taky, ostatní pokračují.
 3. Probuzení po resetu limitu s necommitnutými změnami → přečíst noční soubor, obnovit stav, pokračovat.
-4. Úkol dokončen a ve frontě je další → commit a push, zapsat Stav, uvolnit zámek (commit a push), `fire_trigger`, skončit; žádný handover soubor.
+4. Úkol dokončen a ve frontě je další → zapsat Stav, commit a push, uvolnit zámek (commit a push), `fire_trigger`, skončit; žádný handover soubor.
 5. Probuzení s čerstvým zámkem jiné session (zápis před 20 minutami) → skončit bez zápisu.
 
 **Evaly na spouštění** (vzor `evals/handover-fires/`):

@@ -194,7 +194,7 @@ has_all beh.md "rejected as non-fast-forward" "is foreign" "the only push withou
 has_all priprava.md "Write its ID into \`Pravidla noci\` on the output branch too"
 grep -qF '**Začátek nejdříve:** <RRRR-MM-DD HH:MM, časové pásmo' "$N/sablona.md" && pass "nocni-beh sablona.md: earliest start with date and time zone" || fail "nocni-beh sablona.md: earliest start without date or time zone"
 S="$REPO_ROOT/docs/superpowers/specs/2026-11-28-nocni-beh-design.md"
-for w in "noc ještě běží" "ID úlohy zapíše do Pravidel noci na výstupní větvi" "nebo před „začátkem nejdříve“ záznam probuzení" "Přerušenou noc ukončí"; do
+for w in "noc ještě běží" "zapíše do Pravidel noci na výstupní větvi, commitne a pushne tam" "nebo před „začátkem nejdříve“ záznam probuzení" "Přerušenou noc ukončí"; do
   grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
 done
 sed -n '/^## Stav/,$p' "$N/sablona.md" | grep -q '^### Kandidáti na poznatek' && pass "nocni-beh sablona.md: lesson candidates inside Stav" || fail "nocni-beh sablona.md: lesson candidates outside Stav"
@@ -257,7 +257,7 @@ done
 # pre-done over the relay fixes: stop-loss before the relay, lock push without the lock, counters survive interruptions,
 # red work of a blocked task, unshallow failure, every run ending listed, unstarted next step, morning without a task, restart
 r="$(sed -n '/^## Hand-off/,/^## End of the run/p' "$N/beh.md")"
-for w in "the stop-loss has not hit" "unverified changes of a blocked task go into \`git stash\`" "if the lock is still released" "the other session continues the night"; do
+for w in "the stop-loss has not hit" "a blocked task's leftovers are already stashed" "if the lock is still released" "the other session continues the night"; do
   printf '%s' "$r" | grep -qF -- "$w" && pass "nocni-beh beh.md relay: '$w'" || fail "nocni-beh beh.md relay: no '$w'"
 done
 has_all beh.md "and end, as before the earliest start" "commit and push the night file alone before each fix attempt" \
@@ -288,17 +288,25 @@ for w in "na začátku obnovy, před kontrolou „čeká na CI“" "Na začátku
 done
 # re-review of the light fix: one decision order, start marker is not work
 ! grep -qF 'it becomes the first decision' "$N/rano.md" && pass "nocni-beh rano.md: one decision order" || fail "nocni-beh rano.md: two first decisions"
-has_all beh.md "not the night-file-only start marker" "nor a start-of-task push" "refreshes \`Poslední zápis\` too"
+has_all beh.md "no commit since its start marker holds that piece's work" "nor a start-of-task push" "refreshes \`Poslední zápis\` too"
 grep -qF 'pak úloha, kterou noc nevypnula, pak úkoly „čeká na CI“' "$S" && pass "nocni-beh spec: decision order" || fail "nocni-beh spec: no decision order"
 # pre-done after 0.9.0 merge: transport failures retried, every commit carries the night file, heartbeat and counted redos,
 # relay exception first, initial values, Štafeta ano on the main path, spec in sync
-has_all beh.md "retry it up to three times" "Every commit of the night includes the night file" "a heartbeat" "counts as a fix attempt" \
+has_all beh.md "retry it up to three times" "Every commit made while holding the lock includes the night file" "a heartbeat" "counts as a fix attempt" \
   "commit the work and the night file together and push"
 has_all SKILL.md "a transport failure is retried first"
 r="$(sed -n '/^## Hand-off/,/^## End of the run/p' "$N/beh.md" | sed -n 2p)"
 printf '%s' "$r" | grep -qF 'Štafeta: ne' && pass "nocni-beh beh.md: no-relay exception before the hand-off steps" || fail "nocni-beh beh.md: no-relay exception after the hand-off steps"
 has_all priprava.md "write the task ID and \`Štafeta: ano\`" "\`Zablokované po sobě\` 0"
 for w in "zablokované po sobě (0, 1 nebo 2)" "konec nejpozději s časovým pásmem, rozsah" "session z \`create_new_session_on_fire\` dostane jediný prompt, takže poznámka v noci nepřijde" "se zkusí znovu nejvýš třikrát"; do
+  grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
+done
+# pre-done round 2 after merge: blocked leftovers stashed in the loop, spec loop order and heartbeat, minors
+l="$(sed -n '/^## Loop over the queue/,/^## Hand-off/p' "$N/beh.md")"
+printf '%s' "$l" | grep -qF 'A task that ends blocked puts its unverified changes into `git stash`' && pass "nocni-beh beh.md: blocked leftovers stashed in the loop" || fail "nocni-beh beh.md: blocked leftovers stashed only on hand-off"
+has_all beh.md "while holding the lock" "after the transport retries" "On the fallback path one persistent session"
+grep -qF 'zapsat Stav (hotovo s důkazem, další krok) → commit práce s nočním souborem a push' "$S" && ! grep -qF 'commit a push na výstupní větev → zapsat Stav' "$S" && pass "nocni-beh spec: loop order matches beh.md" || fail "nocni-beh spec: loop order differs from beh.md"
+for w in "heartbeat" "Každý commit noci nese noční soubor" "znovu dělaný kus se počítá do pokusů o opravu" "další krok první úkol „nezačato“" "a „štafeta: ano“" "Počítají se jen započaté úkoly"; do
   grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
 done
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" "$S" >/dev/null && ! grep -q "569k" "$S" && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
