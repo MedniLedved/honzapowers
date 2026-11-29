@@ -31,7 +31,7 @@
 8. *Minor* – jak se session identifikuje v `Aktivní session`; draft PR až při prvním pushi práce, ne zámku; spec 6.2/7 sjednotit „poslední zápis“.
 Postup jako dosud: ke každému Critical/Important nejdřív padající test v `tests/test-components.sh` (blok `nocni-beh`), pak oprava, pak jedno opakované kolo revize jen nad opravami.
 
-**B. Převzetí `main` (PR [MedniLedved/honzapowers#29](https://github.com/MedniLedved/honzapowers/pull/29), merged):**
+**B. Převzetí `main` (PR [MedniLedved/honzapowers#29](https://github.com/MedniLedved/honzapowers/pull/29), merged). Hotovo 2026-11-29: merge bez konfliktu, záznam z #29 přesunut do 0.9.0.**
 1. Než budeš vydávat, převezmi main do své větve: `git fetch origin main && git merge origin/main`.
 2. Při konfliktu v `CHANGELOG.md` ponech pod „Nepublikováno“ oba záznamy. V `skills/skilly-kdy-ktery/SKILL.md` ponech řádek o tom, že `pre-done` nahrazuje `superpowers:requesting-code-review`, i když tahle větev sekci 3 měnila (přidala řádek `nocni-beh`).
 3. Při vydání patří záznam z #29 do stejné verze jako nový skill (0.9.0).
