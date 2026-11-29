@@ -162,6 +162,10 @@ has_all rano.md "numbered" "default" "lesson candidates" "scheduled task" "new s
 for f in priprava.md beh.md rano.md; do
   ! grep -qF 'CLAUDE_SKILL_DIR' "$N/$f" 2>/dev/null && pass "nocni-beh $f: no unsubstituted variable" || fail "nocni-beh $f: CLAUDE_SKILL_DIR is not substituted in non-SKILL files"
 done
+has_all sablona.md "## Pravidla noci" "## Stav" "### Ranní shrnutí" "## Kandidáti na poznatek" "běží" "skončeno" "čeká na CI" \
+  "Konec nejpozději" "Výstupní větev" "Fronta úkolů" "Rozhodnutí přijatá předem" "Brány hotovo" "Štafeta" "Začátek nejdříve" \
+  "Souhlasy" "Notifikace" "Draft PR" "Model a úsilí" "Aktivní session" "Poslední zápis" "Hotovo s důkazem" "Další krok" "Rizika" \
+  "Otázky" "Poslední probuzení" "ID naplánované úlohy"
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" >/dev/null && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
 
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"
