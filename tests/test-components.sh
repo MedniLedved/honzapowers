@@ -176,7 +176,7 @@ has_all priprava.md "Fire that task once too"
 has_all beh.md "switch to the output branch and read the night file there" "refresh \`Poslední zápis\` with every commit" "If the lock push is rejected as non-fast-forward, end without writing" "this session still holds the lock" "\`Zakázané\`"
 has_all priprava.md "create the output branch from the preparation branch" "latest end time with time zone" "effort cannot be set on a scheduled task"
 has_all SKILL.md "no night file on the output branch" "or \`běží\` with the last activity older than three hours" "plus the night file"
-has_all rano.md "numbered decisions ordered by urgency, each with a default proposal" "Decisions include tasks marked \`čeká na CI\`"
+has_all rano.md "numbered decisions ordered by urgency, each with a default proposal" "then tasks marked \`čeká na CI\`"
 # pre-done round 3: morning on the output branch, task ID on the output branch, interrupted night stopped,
 # night still running, latest end in the loop, time checks before the lock, rejected push, session identity
 has_all rano.md "Read the night file on the output branch" "the copy on the preparation branch is stale" "An interrupted night" "disable the scheduled task" "skončeno\` with the reason"
@@ -260,9 +260,9 @@ r="$(sed -n '/^## Hand-off/,/^## End of the run/p' "$N/beh.md")"
 for w in "the stop-loss has not hit" "unverified changes of a blocked task go into \`git stash\`" "if the lock is still released" "the other session continues the night"; do
   printf '%s' "$r" | grep -qF -- "$w" && pass "nocni-beh beh.md relay: '$w'" || fail "nocni-beh beh.md relay: no '$w'"
 done
-has_all beh.md "disable the scheduled task and end, as before the earliest start" "commit and push the night file alone before each fix attempt" \
+has_all beh.md "and end, as before the earliest start" "commit and push the night file alone before each fix attempt" \
   "removed only when its task is done" "If \`git fetch --unshallow\` fails" "\`Zablokované po sobě\` is 2" "names a started piece (not „nezačato“)" \
-  "or another step sends the run there" "disable the scheduled task and end (nothing can be recorded"
+  "or another step sends the run there" "and end (nothing can be recorded"
 has_all sablona.md "<0, 1 nebo 2>" "„nezačato“"
 has_all priprava.md "a new night file at a new path" "a late session took the lock" "hand-created task without an ID"
 has_all rano.md "a hand-created task without an ID named in the risks" "interrupted or never started"
@@ -273,9 +273,17 @@ has_all SKILL.md "Count attempts in \`Pokusy o opravu\` in the state, never in m
 # re-enable only a running night, new path, no task outside the cloud, hand-created task always first, spec in sync
 has_all beh.md "do only step 5 and end" "do only the foreign-commit check and stash" "\`Další krok\`: the next task, „nezačato“" "skip it when \`ID naplánované úlohy\` is empty"
 has_all priprava.md "if the night file is still \`běží\`" "leave the task disabled"
-has_all rano.md "skip it when \`ID naplánované úlohy\` is empty" "first, a hand-created task without an ID"
+has_all rano.md "skip it when \`ID naplánované úlohy\` is empty" "Decisions start with a hand-created task without an ID"
 ! grep -qF 'or the risks name a hand-created task without an ID' "$N/rano.md" && pass "nocni-beh rano.md: hand-created task outside the interrupted step" || fail "nocni-beh rano.md: hand-created task only for interrupted nights"
 for w in "jen vypne úlohu" "je-li noční soubor stále „běží“" "novou cestou" "selže-li \`git fetch --unshallow\`" "nebo jiný krok pošle běh na konec" "při prázdném ID se nic nevypíná"; do
+  grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
+done
+# light pre-done: empty task ID on every disable, started piece written at task start, decision order, re-enable re-check, spec
+[ "$(grep -cF "skip it when \`ID naplánované úlohy\` is empty" "$N/beh.md")" -ge 3 ] && pass "nocni-beh beh.md: every disable skips an empty ID" || fail "nocni-beh beh.md: a disable without the empty-ID guard"
+has_all beh.md "At the start of a task set \`Další krok\` to that task and its step"
+has_all rano.md "then a scheduled task the night could not disable"
+has_all priprava.md "after re-enabling, \`git fetch\` again"
+for w in "na začátku obnovy, před kontrolou „čeká na CI“" "Na začátku úkolu se do dalšího kroku zapíše úkol a krok"; do
   grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
 done
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" "$S" >/dev/null && ! grep -q "569k" "$S" && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
