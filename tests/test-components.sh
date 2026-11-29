@@ -264,11 +264,20 @@ has_all beh.md "disable the scheduled task and end, as before the earliest start
   "removed only when its task is done" "If \`git fetch --unshallow\` fails" "\`Zablokované po sobě\` is 2" "names a started piece (not „nezačato“)" \
   "or another step sends the run there" "disable the scheduled task and end (nothing can be recorded"
 has_all sablona.md "<0, 1 nebo 2>" "„nezačato“"
-has_all priprava.md "a new night file and a new output branch" "a late session took the lock" "hand-created task without an ID"
-has_all rano.md "risks name a hand-created task without an ID" "interrupted or never started"
+has_all priprava.md "a new night file at a new path" "a late session took the lock" "hand-created task without an ID"
+has_all rano.md "a hand-created task without an ID named in the risks" "interrupted or never started"
 has_all SKILL.md "Count attempts in \`Pokusy o opravu\` in the state, never in memory (see \`beh.md\`)"
 ! grep -qF 'Štafeta při velkém kontextu' "$S" && grep -qF 'hotový úkol nebo úkol „čeká na CI“ ho nuluje' "$S" && grep -qF 'záznam zmizí, až je jeho úkol hotový' "$S" \
   && pass "nocni-beh spec: counters and relay heading in sync" || fail "nocni-beh spec: counters or relay heading lag"
+# re-review minors: rejected push ends with disabling only, stop-loss before recovery, unstarted next step in the loop,
+# re-enable only a running night, new path, no task outside the cloud, hand-created task always first, spec in sync
+has_all beh.md "do only step 5 and end" "do only the foreign-commit check and stash" "\`Další krok\`: the next task, „nezačato“" "skip it when \`ID naplánované úlohy\` is empty"
+has_all priprava.md "if the night file is still \`běží\`" "leave the task disabled"
+has_all rano.md "skip it when \`ID naplánované úlohy\` is empty" "first, a hand-created task without an ID"
+! grep -qF 'or the risks name a hand-created task without an ID' "$N/rano.md" && pass "nocni-beh rano.md: hand-created task outside the interrupted step" || fail "nocni-beh rano.md: hand-created task only for interrupted nights"
+for w in "jen vypne úlohu" "je-li noční soubor stále „běží“" "novou cestou" "selže-li \`git fetch --unshallow\`" "nebo jiný krok pošle běh na konec" "při prázdném ID se nic nevypíná"; do
+  grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
+done
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" "$S" >/dev/null && ! grep -q "569k" "$S" && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
 
 echo "Language: AI-facing files are English, user output Czech (audit phase D)"

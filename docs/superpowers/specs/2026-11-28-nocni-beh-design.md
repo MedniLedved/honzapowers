@@ -96,9 +96,9 @@ Autoritou je **cesta ve startovním nebo probouzecím textu**, ne pravidlo „ne
    - typ „při každém spuštění nová session“ (`create_new_session_on_fire`), model podle bodu 5;
    - probouzecí text jmenuje `honzapowers:nocni-beh`, cestu k nočnímu souboru, větev přípravy a výstupní větev;
    - ID úlohy zapíše do Pravidel noci na výstupní větvi, commitne a pushne tam.
-8. Úlohu **hned jednou spustí** (`fire_trigger`), dokud je uživatel u toho, a ověří, že nová session má repo a umí pushnout na výstupní větev: na výstupní větvi se objeví commit nové session (`git fetch`): zámek, nebo před „začátkem nejdříve“ záznam probuzení. Toto spuštění je zároveň start noci; před „začátkem nejdříve“ session jen zapíše ověření a skončí. Čeká se nejvýš 15 minut; bez commitu noc nezačne: příprava vypne úlohu, zapíše stav „skončeno“ (noc se nespustila), commitne a pushne a s uživatelem dořeší, co chybí. *(moje volba)*
+8. Úlohu **hned jednou spustí** (`fire_trigger`), dokud je uživatel u toho, a ověří, že nová session má repo a umí pushnout na výstupní větev: na výstupní větvi se objeví commit nové session (`git fetch`): zámek, nebo před „začátkem nejdříve“ záznam probuzení. Toto spuštění je zároveň start noci; před „začátkem nejdříve“ session jen zapíše ověření a skončí. Čeká se nejvýš 15 minut; bez commitu noc nezačne: příprava vypne úlohu, zapíše stav „skončeno“ (noc se nespustila), commitne a pushne a s uživatelem dořeší, co chybí. Když ten push skončí non-fast-forward, je-li noční soubor stále „běží“, pozdní session noc rozjela a úloha se znovu zapne; je-li „skončeno“, zůstane vypnutá. Opakování znamená novou přípravu s novým nočním souborem (novou cestou) a novou výstupní větví. *(moje volba)*
    - **Náhradní cesta**, když příprava úlohu založit nesmí: noční session přes `create_session` (z větve přípravy, `outcome_branch`, režim `auto`, model a úsilí podle bodu 5) a úloha do ní (`persistent_session_id`), bez štafety. Do Pravidel noci na výstupní větvi zapíše „štafeta: ne“ a ID úlohy.
-   - Když nepovolí ani to, vypíše uživateli text a frekvenci úlohy k ručnímu založení ve webu. Pak najde ID úlohy (`list_triggers`) a zapíše ho se „štafeta: ano“; když nejde, ID zůstane prázdné a „štafeta: ne“ (úloha bez ID je ráno první rozhodnutí). Obojí commitne a pushne na výstupní větev.
+   - Když nepovolí ani to, vypíše uživateli text a frekvenci úlohy k ručnímu založení ve webu. Pak najde ID úlohy (`list_triggers`) a zapíše ho se „štafeta: ano“; když nejde, ID zůstane prázdné, „štafeta: ne“ a do rizik se zapíše ručně založená úloha bez ID (ráno první rozhodnutí). Obojí commitne a pushne na výstupní větev.
    - Mimo cloud zapíše „štafeta: ne“ a prázdné ID, commitne a pushne na výstupní větev, vypíše startovní prompt k vložení a skončí.
 
 Výstupní větev je v Pravidlech noci od bodu 6. **Draft PR zakládá noční session při prvním pushi** na výstupní větev (proti základní větvi) a odkaz zapíše do Pravidel noci. To je jediný povolený zápis do této sekce. *(moje volba)*
@@ -112,7 +112,7 @@ Každé spuštění úlohy je **nová session s čerstvým kontextem**. **Zdroje
 3. **Zámek:** Stav má „aktivní session“ (ID session) a „poslední zápis“ (čas s časovým pásmem; aktualizuje se s každým commitem noci).
    - Zámek čerstvý (poslední zápis do 70 minut) a drží ho jiná session → session hned skončí, nic nezapíše; drží-li ho tatáž session (náhradní cesta), pokračuje.
    - Zámek starší nebo uvolněný → session ho převezme (zapíše sebe a čas, commit a push) a obnoví stav podle bodu 4. Push zámku odmítnutý jako non-fast-forward → skončí bez zápisu; odmítnutý z jiného důvodu → vypne úlohu a skončí (bez zámku nejde nic zapsat).
-4. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika) jako nejspíš ztracené v novém kontejneru. Ověří stav „čeká na CI“ z minula. Commit noci, který nemění noční soubor, je cizí (hledá se jen od commitu, který noční soubor přidal; u mělkého klonu podle `git rev-parse --is-shallow-repository` nejdřív `git fetch --unshallow`; když se commit nenajde, zapíše riziko a jde na konec běhu): zapíše ho do rizik a jde na konec běhu.
+4. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika) jako nejspíš ztracené v novém kontejneru. Ověří stav „čeká na CI“ z minula. Commit noci, který nemění noční soubor, je cizí (hledá se jen od commitu, který noční soubor přidal; u mělkého klonu podle `git rev-parse --is-shallow-repository` nejdřív `git fetch --unshallow`; selže-li `git fetch --unshallow` nebo se commit nenajde, zapíše riziko a jde na konec běhu; další krok „nezačato“ není ztracený kus): zapíše ho do rizik a jde na konec běhu.
 5. Zapíše „poslední probuzení“ a pokračuje smyčkou.
 
 Noc úlohy **nezakládá**. Bez štafety (náhradní cesta z 6.1) je jedna session s úlohou do ní a zámek jen chrání před souběhem. Bez úlohy vůbec jede jedna session do resetu limitu; ráno se vypíše rozpracované. *(moje volba)*
@@ -124,12 +124,12 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 
 **Hotovo** = ověřovací příkaz z plánu i všechny brány hotovo zelené a CI zelená. Na CI se nečeká: úkol dostane stav „čeká na CI“ a CI se ověří na další hranici úkolu (nebo po probuzení). Červená CI z vlastní změny se opravuje podle 6.3.
 
-**Konec běhu** nastane, když: fronta je prázdná, nebo uplynul čas „konec nejpozději“, nebo zasáhl stop-loss (sekce 6.3), nebo byl push odmítnut z jiného důvodu než non-fast-forward, nebo se našel cizí commit. Pak:
+**Konec běhu** nastane, když: fronta je prázdná, nebo uplynul čas „konec nejpozději“, nebo zasáhl stop-loss (sekce 6.3), nebo byl push odmítnut z jiného důvodu než non-fast-forward, nebo se našel cizí commit, nebo jiný krok pošle běh na konec. Po pushi odmítnutém z jiného důvodu jen vypne úlohu a skončí (ostatní kroky potřebují push). Pak:
 1. `pre-done` podle `skilly-kdy-ktery`;
 2. odškrtnutí v plánech, u hotového plánu řádek `**Stav provedení:** hotovo`;
 3. ranní shrnutí do nočního souboru, stav „skončeno“;
 4. notifikace na telefon, pokud ji příprava povolila;
-5. vypnutí plánované úlohy (dělá ji poslední session); když to nejde, zapíše to mezi ranní rozhodnutí;
+5. vypnutí plánované úlohy (dělá ji poslední session; při prázdném ID se nic nevypíná); když to nejde, zapíše to mezi ranní rozhodnutí;
 6. commit a push.
 Žádný další handover nevzniká.
 
@@ -148,7 +148,7 @@ provést plán (TDD) → ověřit příkazem z plánu a branami hotovo → odšk
 - Pravidla noci se v noci nemění; přepisuje se jen Stav.
 
 ### 6.4 Ráno
-1. Přečte noční soubor na výstupní větvi (kopie na větvi přípravy je zastaralá), ověří stav draft PR a CI (pomocí GitHub nástrojů). Přerušenou noc ukončí: nejdřív vypne plánovanou úlohu, pak zapíše stav „skončeno“ (přerušená noc, nebo „noc se nespustila“, když je poslední zápis prázdný: noc nic neudělala, nanejvýš se probudila před začátkem nejdříve) a pushne; u noci, která se nespustila, hledá důvod v posledním běhu úlohy. Nevypnutá úloha nebo úloha bez ID je první rozhodnutí.
+1. Přečte noční soubor na výstupní větvi (kopie na větvi přípravy je zastaralá), ověří stav draft PR a CI (pomocí GitHub nástrojů). Přerušenou noc ukončí: nejdřív vypne plánovanou úlohu, pak zapíše stav „skončeno“ (přerušená noc, nebo „noc se nespustila“, když je poslední zápis prázdný: noc nic neudělala, nanejvýš se probudila před začátkem nejdříve) a pushne; u přerušené noci i noci, která se nespustila, hledá důvod v posledním běhu úlohy (má-li ID). Nevypnutá úloha a ručně založená úloha bez ID z rizik jsou první rozhodnutí; mimo cloud úloha není.
 2. Vypíše ranní shrnutí: 3 věty, tabulku hotovo / rozpracováno / zablokováno, a **očíslovaná rozhodnutí** seřazená podle naléhavosti, každé s výchozím návrhem. Mezi rozhodnutí patří i úkoly „čeká na CI“ podle aktuální CI a nevypnutá úloha.
 3. Předloží **kandidáty na poznatek** ke schválení; schválené zapíše jen tam, kam patří podle pravidel projektu.
 4. Odpovědi uživatele propíše do plánů (a do nočního souboru jako uzavřené).
