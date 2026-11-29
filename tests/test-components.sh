@@ -293,7 +293,7 @@ grep -qF 'pak úloha, kterou noc nevypnula, pak úkoly „čeká na CI“' "$S" 
 # pre-done after 0.9.0 merge: transport failures retried, every commit carries the night file, heartbeat and counted redos,
 # relay exception first, initial values, Štafeta ano on the main path, spec in sync
 has_all beh.md "retry it up to three times" "Every commit made while holding the lock includes the night file" "a heartbeat" "counts as a fix attempt" \
-  "commit the work and the night file together and push"
+  "commit the work and the night file together (never"
 has_all SKILL.md "a transport failure is retried first"
 r="$(sed -n '/^## Hand-off/,/^## End of the run/p' "$N/beh.md" | sed -n 2p)"
 printf '%s' "$r" | grep -qF 'Štafeta: ne' && pass "nocni-beh beh.md: no-relay exception before the hand-off steps" || fail "nocni-beh beh.md: no-relay exception after the hand-off steps"
@@ -303,7 +303,7 @@ for w in "zablokované po sobě (0, 1 nebo 2)" "konec nejpozději s časovým p�
 done
 # pre-done round 2 after merge: blocked leftovers stashed in the loop, spec loop order and heartbeat, minors
 l="$(sed -n '/^## Loop over the queue/,/^## Hand-off/p' "$N/beh.md")"
-printf '%s' "$l" | grep -qF 'A task that ends blocked puts its unverified changes into `git stash`' && pass "nocni-beh beh.md: blocked leftovers stashed in the loop" || fail "nocni-beh beh.md: blocked leftovers stashed only on hand-off"
+printf '%s' "$l" | grep -qF 'A task that ends blocked puts its unverified changes into `git stash push --include-untracked -- <work files>`' && pass "nocni-beh beh.md: blocked leftovers stashed in the loop" || fail "nocni-beh beh.md: blocked leftovers stashed only on hand-off"
 has_all beh.md "while holding the lock" "after the transport retries" "On the fallback path one persistent session"
 grep -qF 'zapsat Stav (hotovo s důkazem, další krok) → commit práce s nočním souborem a push' "$S" && ! grep -qF 'commit a push na výstupní větev → zapsat Stav' "$S" && pass "nocni-beh spec: loop order matches beh.md" || fail "nocni-beh spec: loop order differs from beh.md"
 for w in "heartbeat" "Každý commit noci nese noční soubor" "znovu dělaný kus se počítá do pokusů o opravu" "další krok první úkol „nezačato“" "a „štafeta: ano“" "Počítají se jen započaté úkoly"; do
@@ -311,10 +311,21 @@ for w in "heartbeat" "Každý commit noci nese noční soubor" "znovu dělaný k
 done
 # pre-done round 3 after merge: lock kept by pushes, stash only work files, wording, one draft PR, push before disabling, spec
 has_all beh.md "push every commit" "45 minutes without a push" "stash only the work files" "while the \`Draft PR\` field is empty" "runs until the usage limit stops it"
+# pre-done round 4 after merge: stash must include untracked files (new TDD files), else it errors or leaves them in the tree
+grep -qP 'git stash(?! -u`| push --include-untracked --)' "$N/beh.md" && fail "nocni-beh beh.md: git stash without --include-untracked" || pass "nocni-beh beh.md: every git stash includes untracked files"
+has_all beh.md "git stash push --include-untracked -- <work files>"
+# round 5: never a bare `git stash -u` (it would sweep setup output of a fresh container); work files = paths the plan names
+grep -qF 'git stash -u`' "$N/beh.md" && fail "nocni-beh beh.md: bare git stash -u" || pass "nocni-beh beh.md: no bare git stash -u"
+has_all beh.md "the paths the plan names for the task" "leave untracked files alone"
+# round 6: recovery has three explicit cases, commit and cleanliness are scoped to work files, lock commit is the night file alone
+has_all beh.md "three cases" "no work file is changed" "commit the night file alone and push"
+# round 7: recovery commit carries the night file; (a) touches no file but the general checks still run; whole piece redone
+has_all beh.md "commit the work files together with the night file" "touch no file other than the night file" "In every case, then" "redo the whole piece from its first step" "never \`git add -A\` in the loop"
+grep -qF 'the tree is clean' "$N/beh.md" && fail "nocni-beh beh.md: 'the tree is clean' unscoped" || pass "nocni-beh beh.md: cleanliness scoped to work files"
 ! grep -qiF 'every commit of the night' "$N/beh.md" && pass "nocni-beh beh.md: no 'every commit of the night'" || fail "nocni-beh beh.md: still 'every commit of the night'"
 e="$(sed -n '/^## End of the run/,$p' "$N/beh.md")"
 p5="$(printf '%s\n' "$e" | grep -n '^5\. commit and push' | cut -d: -f1)"; p6="$(printf '%s\n' "$e" | grep -n '^6\. disable the scheduled task' | cut -d: -f1)"
-[ -n "$p5" ] && [ -n "$p6" ] && pass "nocni-beh beh.md: final push before disabling the task" || fail "nocni-beh beh.md: task disabled before the final push"
+[ -n "$p5" ] && [ -n "$p6" ] && [ "$p5" -lt "$p6" ] && pass "nocni-beh beh.md: final push before disabling the task" || fail "nocni-beh beh.md: task disabled before the final push"
 for w in "se každý commit pushne hned" "45 minutách bez pushe" "a pak znovu ověří stav noci" "krok, který by potřeboval uživatele, se stane ranní otázkou" "vytvoří výstupní větev"; do
   grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
 done
