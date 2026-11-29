@@ -386,6 +386,11 @@ grep -qF 'osobním přehledu, <date>' "$K" && ! grep -qF '<file, date>' "$K" && 
 grep -qF 'without the push clause' "$HS" && grep -qF 'Pracuj na větvi <branch>.' "$HS" && pass "handover: push clause only for a cloud working branch" || fail "handover: push clause is unconditional"
 grep -qF 'git branch --show-current' "$HS" && grep -qF 'push tam máš povolený' "$HS" \
   && pass "handover: ready sentence with the branch for the next session" || fail "handover: no ready sentence with the branch"
+grep -qF 'git rev-list --count origin/<integration>..HEAD' "$HS" && grep -qF 'before the handover commit' "$HS" \
+  && pass "handover: branch state measured before the handover commit" || fail "handover: no branch-state check before the commit"
+grep -qF 'git checkout -B "$(git branch --show-current)" origin/<branch>' "$HS" && grep -qF "repository's default branch" "$HS" \
+  && pass "handover: merged work starts the assigned branch from the old one" || fail "handover: no fresh-branch sentence for merged work"
+! grep -qwF 'dev' "$HS" && pass "handover: no project-specific branch name" || fail "handover: names a project branch"
 for w in "Personal lessons file" "žádný kandidát"; do
   grep -qF -- "$w" "$HS" && pass "handover: mentions '$w'" || fail "handover: no '$w'"
 done

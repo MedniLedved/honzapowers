@@ -23,18 +23,18 @@ Známé omezení: po squash nebo rebase merge vyjde počet > 0 a věta zůstane 
 
 **Files:** `skills/handover/SKILL.md`, `tests/test-components.sh`
 
-- [ ] Nahradit bod 5 v § 3 (nadpis `5. **Next step**`) tímto textem doslova:
+- [x] Nahradit bod 5 v § 3 (nadpis `5. **Next step**`) tímto textem doslova:
 
 ```
 5. **Next step**: the concrete first action and its verification command. End it with a ready sentence in Czech for the user to paste as the first message of the new session, naming the branch from `git branch --show-current` (never invented). Choose it before the handover commit (§ 4), which would count as unmerged work:
    - Cloud session on the branch assigned to this session by the environment (named in its instructions as the development branch), never one you or the user chose or a shared one: take the integration branch from the project's `AGENTS.md`/`CLAUDE.md`, else `HEAD branch` from `git remote show origin`; run `git fetch origin <integration>` and `git rev-list --count origin/<integration>..HEAD`. If a step fails, treat it as unsure (last item).
-     - Above 0 (unmerged work): `Pracuj na větvi <branch>, push tam máš povolený.` (the paste is the explicit permission to push here instead of the newly assigned branch).
-     - 0 (all merged): `Pracuj na své přidělené větvi. Dokud na ní nemáš vlastní commity, založ ji ze staré: git fetch origin <branch> && git checkout -B "$(git branch --show-current)" origin/<branch>. Pak si přečti <handover path>.` A new cloud session starts from the repository's default branch, not the integration branch; without this it works on old code and cannot see the handover.
+     - Above 0 (unmerged work): `Pracuj na větvi <branch>, push tam máš povolený.` (the paste permits that push).
+     - 0 (all merged): `Pracuj na své přidělené větvi. Dokud na ní nemáš vlastní commity, založ ji ze staré: git fetch origin <branch> && git checkout -B "$(git branch --show-current)" origin/<branch>. Pak si přečti <handover path>.` A new cloud session starts from the repository's default branch, so it would miss merged code and the handover.
    - In every other case, including `main`, a shared branch or when unsure, use `Pracuj na větvi <branch>.` without the push clause: a push there stays a gate.
 ```
 
-- [ ] V § 4, odrážka začínající `- In a cloud session the container is lost`, nic neměnit (bod 5 už říká „before the handover commit“).
-- [ ] Do `tests/test-components.sh` za test `handover: ready sentence with the branch for the next session` přidat:
+- [x] V § 4, odrážka začínající `- In a cloud session the container is lost`, nic neměnit (bod 5 už říká „before the handover commit“).
+- [x] Do `tests/test-components.sh` za test `handover: ready sentence with the branch for the next session` přidat:
 
 ```bash
 grep -qF 'git rev-list --count origin/<integration>..HEAD' "$HS" && grep -qF 'before the handover commit' "$HS" \
@@ -44,8 +44,8 @@ grep -qF 'git checkout -B "$(git branch --show-current)" origin/<branch>' "$HS" 
 ! grep -qwF 'dev' "$HS" && pass "handover: no project-specific branch name" || fail "handover: names a project branch"
 ```
 
-- [ ] Ověření: `bash tests/test-components.sh` ⇒ bez `FAIL`, řádek `handover: body N <= 900 words`. Při N > 900 zkrátit závorku za větou s povolením pushe, ne fráze hledané testy.
-- [ ] Odškrtnout Task 1 v tomto plánu a commitnout ve stejném commitu `feat(handover): předávací věta podle stavu větve`.
+- [x] Ověření: `bash tests/test-components.sh` ⇒ bez `FAIL`, řádek `handover: body N <= 900 words`. Při N > 900 zkrátit závorku za větou s povolením pushe, ne fráze hledané testy.
+- [x] Odškrtnout Task 1 v tomto plánu a commitnout ve stejném commitu `feat(handover): předávací věta podle stavu větve`.
 
 ## Task 2: Zkouška nanečisto ve scratchpadu
 
