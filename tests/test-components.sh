@@ -162,15 +162,17 @@ has_all rano.md "numbered" "default" "lesson candidates" "scheduled task" "new s
 for f in priprava.md beh.md rano.md; do
   ! grep -qF 'CLAUDE_SKILL_DIR' "$N/$f" 2>/dev/null && pass "nocni-beh $f: no unsubstituted variable" || fail "nocni-beh $f: CLAUDE_SKILL_DIR is not substituted in non-SKILL files"
 done
-has_all sablona.md "## Pravidla noci" "## Stav" "### Ranní shrnutí" "## Kandidáti na poznatek" "běží" "skončeno" "čeká na CI" \
+has_all sablona.md "## Pravidla noci" "## Stav" "### Ranní shrnutí" "### Kandidáti na poznatek" "běží" "skončeno" "čeká na CI" \
   "Konec nejpozději" "Výstupní větev" "Fronta úkolů" "Rozhodnutí přijatá předem" "Brány hotovo" "Štafeta" "Začátek nejdříve" \
   "Souhlasy" "Notifikace" "Draft PR" "Model a úsilí" "Aktivní session" "Poslední zápis" "Hotovo s důkazem" "Další krok" "Rizika" \
   "Otázky" "Poslední probuzení" "ID naplánované úlohy"
 # pre-done findings: finished night on wake-up, draft PR consent, candidates inside Stav, G1 scope, stop-loss counting, no personal rule
-has_all SKILL.md "is \`skončeno\` → end at once without writing" "stops only that task and the tasks that depend on it" "Count only tasks you started"
+has_all SKILL.md "is \`skončeno\` → end at once without writing" "scheduled task's wake-up text, not a message from the user" "stops only that task and the tasks that depend on it" "Count only tasks you started"
 has_all beh.md "If the draft PR consent is no" "\`Štafeta: ne\`"
 sed -n '/^## Stav/,$p' "$N/sablona.md" | grep -q '^### Kandidáti na poznatek' && pass "nocni-beh sablona.md: lesson candidates inside Stav" || fail "nocni-beh sablona.md: lesson candidates outside Stav"
-! grep -q 'X1' "$N/beh.md" && pass "nocni-beh beh.md: no personal rule reference" || fail "nocni-beh beh.md: names a personal rule"
+! grep -rq 'X1' "$N" && pass "nocni-beh: no personal rule reference" || fail "nocni-beh: names a personal rule"
+z="$(grep -n '^0\. ' "$N/SKILL.md" | cut -d: -f1)"; o="$(grep -n '^1\. ' "$N/SKILL.md" | cut -d: -f1)"
+[ -n "$z" ] && [ -n "$o" ] && [ "$z" -lt "$o" ] && pass "nocni-beh SKILL.md: finished-night check comes first" || fail "nocni-beh SKILL.md: finished-night check not first"
 for f in skills/skilly-kdy-ktery/SKILL.md docs/pouziti.md README.md; do
   grep -q 'nocni-beh' "$REPO_ROOT/$f" && pass "$f: mentions nocni-beh" || fail "$f: no nocni-beh"
 done
