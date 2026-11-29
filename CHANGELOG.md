@@ -1,8 +1,6 @@
 # Changelog
 
 ## Nepublikováno
-
-## 0.8.1 — 2026-11-29
 - **`skilly-kdy-ktery`:** `pre-done` nahrazuje `superpowers:requesting-code-review`; obě revize se nad stejným diffem nespouštějí, ani když o ni požádá jiný skill Superpowers (např. `subagent-driven-development`). Policy beze změny.
 
 ## 0.8.0 — 2026-11-27
