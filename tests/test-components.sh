@@ -271,7 +271,7 @@ has_all SKILL.md "Count attempts in \`Pokusy o opravu\` in the state, never in m
   && pass "nocni-beh spec: counters and relay heading in sync" || fail "nocni-beh spec: counters or relay heading lag"
 # re-review minors: rejected push ends with disabling only, stop-loss before recovery, unstarted next step in the loop,
 # re-enable only a running night, new path, no task outside the cloud, hand-created task always first, spec in sync
-has_all beh.md "do only step 5 and end" "do only the foreign-commit check and stash" "\`Další krok\`: the next task, „nezačato“" "skip it when \`ID naplánované úlohy\` is empty"
+has_all beh.md "do only step 6 and end" "do only the foreign-commit check and stash" "\`Další krok\`: the next task, „nezačato“" "skip it when \`ID naplánované úlohy\` is empty"
 has_all priprava.md "if the night file is still \`běží\`" "leave the task disabled"
 has_all rano.md "skip it when \`ID naplánované úlohy\` is empty" "Decisions start with a hand-created task without an ID"
 ! grep -qF 'or the risks name a hand-created task without an ID' "$N/rano.md" && pass "nocni-beh rano.md: hand-created task outside the interrupted step" || fail "nocni-beh rano.md: hand-created task only for interrupted nights"
@@ -307,6 +307,15 @@ printf '%s' "$l" | grep -qF 'A task that ends blocked puts its unverified change
 has_all beh.md "while holding the lock" "after the transport retries" "On the fallback path one persistent session"
 grep -qF 'zapsat Stav (hotovo s důkazem, další krok) → commit práce s nočním souborem a push' "$S" && ! grep -qF 'commit a push na výstupní větev → zapsat Stav' "$S" && pass "nocni-beh spec: loop order matches beh.md" || fail "nocni-beh spec: loop order differs from beh.md"
 for w in "heartbeat" "Každý commit noci nese noční soubor" "znovu dělaný kus se počítá do pokusů o opravu" "další krok první úkol „nezačato“" "a „štafeta: ano“" "Počítají se jen započaté úkoly"; do
+  grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
+done
+# pre-done round 3 after merge: lock kept by pushes, stash only work files, wording, one draft PR, push before disabling, spec
+has_all beh.md "push every commit" "45 minutes without a push" "stash only the work files" "while the \`Draft PR\` field is empty" "runs until the usage limit stops it"
+! grep -qiF 'every commit of the night' "$N/beh.md" && pass "nocni-beh beh.md: no 'every commit of the night'" || fail "nocni-beh beh.md: still 'every commit of the night'"
+e="$(sed -n '/^## End of the run/,$p' "$N/beh.md")"
+p5="$(printf '%s\n' "$e" | grep -n '^5\. commit and push' | cut -d: -f1)"; p6="$(printf '%s\n' "$e" | grep -n '^6\. disable the scheduled task' | cut -d: -f1)"
+[ -n "$p5" ] && [ -n "$p6" ] && pass "nocni-beh beh.md: final push before disabling the task" || fail "nocni-beh beh.md: task disabled before the final push"
+for w in "se každý commit pushne hned" "45 minutách bez pushe" "a pak znovu ověří stav noci" "krok, který by potřeboval uživatele, se stane ranní otázkou" "vytvoří výstupní větev"; do
   grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
 done
 ! grep -rniE '(^|[^/[:alnum:]])dev([^[:alnum:]]|$)|smíšen' "$N" "$REPO_ROOT/evals/nocni-beh-fires" "$REPO_ROOT/evals/nocni-beh-single-task-no-fire" "$S" >/dev/null && ! grep -q "569k" "$S" && pass "nocni-beh: no project-specific data" || fail "nocni-beh: project-specific data"
