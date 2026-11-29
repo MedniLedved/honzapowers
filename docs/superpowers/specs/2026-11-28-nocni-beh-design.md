@@ -106,11 +106,12 @@ Každé spuštění úlohy je **nová session s čerstvým kontextem**. **Zdroje
 
 **Probuzení**
 1. Nejdřív přečte noční soubor (Pravidla noci i Stav). Stav „skončeno“ → skončí bez zápisu.
-2. **Zámek:** Stav má „aktivní session“ a „poslední zápis“ (čas; aktualizuje se s každým commitem do nočního souboru).
+2. **Kontrola času** před zámkem a obnovou: před „začátkem nejdříve“ session zámek nebere, nic neobnovuje, zapíše jen „poslední probuzení“ a skončí; po „konci nejpozději“ vezme zámek, obnovu přeskočí (necommitnuté změny do `git stash`) a jde rovnou na konec běhu.
+3. **Zámek:** Stav má „aktivní session“ (ID session) a „poslední zápis“ (čas s časovým pásmem; aktualizuje se s každým commitem noci).
    - Zámek čerstvý (poslední zápis do 70 minut) → session hned skončí, nic nezapíše.
-   - Zámek starší nebo uvolněný → session ho převezme (zapíše sebe a čas, commit a push) a obnoví stav podle bodu 3.
-3. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika). Ověří stav „čeká na CI“ z minula.
-4. Zapíše „poslední probuzení“ a pokračuje smyčkou.
+   - Zámek starší nebo uvolněný → session ho převezme (zapíše sebe a čas, commit a push) a obnoví stav podle bodu 4.
+4. Obnoví stav po přerušení: necommitnuté změny commitne, pokud jsou testy z plánu zelené; jinak je uloží do `git stash` a zapíše to do Stavu (rizika). Ověří stav „čeká na CI“ z minula.
+5. Zapíše „poslední probuzení“ a pokračuje smyčkou.
 
 Noc úlohy **nezakládá**. Bez štafety (náhradní cesta z 6.1) je jedna session s úlohou do ní a zámek jen chrání před souběhem. Bez úlohy vůbec jede jedna session do resetu limitu; ráno se vypíše rozpracované. *(moje volba)*
 

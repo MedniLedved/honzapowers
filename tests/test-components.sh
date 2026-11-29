@@ -177,6 +177,16 @@ has_all beh.md "switch to the output branch and read the night file there" "refr
 has_all priprava.md "create the output branch from the preparation branch" "latest end time with time zone" "effort cannot be set on a scheduled task"
 has_all SKILL.md "no night file on the output branch" "or \`běží\` with the last write older than two hours" "plus the night file"
 has_all rano.md "numbered decisions ordered by urgency, each with a default proposal" "Decisions include tasks marked \`čeká na CI\`"
+# pre-done round 3: morning on the output branch, task ID on the output branch, interrupted night stopped,
+# night still running, latest end in the loop, time checks before the lock, rejected push, session identity
+has_all rano.md "Read the night file on the output branch" "the copy on the preparation branch is stale" "An interrupted night" "disable the scheduled task" "skončeno\` with the reason"
+has_all SKILL.md "read the night file's state on the output branch" "noc ještě běží" "never take the lock"
+has_all priprava.md "write the task ID into \`Pravidla noci\` on the output branch" "before the earliest start the wake-up record"
+has_all beh.md "Before each new task check \`Konec nejpozději\`" "never rebase, merge or force-push" "\`get_session\`" "first push of work (not a lock commit)"
+t="$(grep -n 'Time checks' "$N/beh.md" | head -1 | cut -d: -f1)"; l="$(grep -n '\*\*Lock\.\*\*' "$N/beh.md" | cut -d: -f1)"
+[ -n "$t" ] && [ -n "$l" ] && [ "$t" -lt "$l" ] && pass "nocni-beh beh.md: time checks before the lock" || fail "nocni-beh beh.md: time checks not before the lock"
+sed -n '/^### 6.2/,/^### 6.3/p' "$REPO_ROOT/docs/superpowers/specs/2026-11-28-nocni-beh-design.md" | grep -qF 'poslední zápis“ (čas s časovým pásmem' \
+  && pass "nocni-beh spec 6.2: last write matches section 7" || fail "nocni-beh spec 6.2: last write differs from section 7"
 sed -n '/^## Stav/,$p' "$N/sablona.md" | grep -q '^### Kandidáti na poznatek' && pass "nocni-beh sablona.md: lesson candidates inside Stav" || fail "nocni-beh sablona.md: lesson candidates outside Stav"
 ! grep -rq 'X1' "$N" && pass "nocni-beh: no personal rule reference" || fail "nocni-beh: names a personal rule"
 z="$(grep -n '^0\. ' "$N/SKILL.md" | cut -d: -f1)"; o="$(grep -n '^1\. ' "$N/SKILL.md" | cut -d: -f1)"

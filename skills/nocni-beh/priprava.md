@@ -16,8 +16,8 @@ Goal: everything the night needs is decided now, so nothing waits for a yes at n
 7. **Scheduled task** (cloud), only on the user's explicit sentence from step 5 or through their approval of the tool call:
    - type "new session on every fire" (`create_new_session_on_fire`), model from step 5; effort cannot be set on a scheduled task, so say so when the user asked for one;
    - the wake-up text names `honzapowers:nocni-beh`, the night-file path, the preparation branch and the output branch;
-   - write the task ID into `Pravidla noci`, commit and push.
-8. **Trial fire.** Fire it once now (`fire_trigger`) while the user is here, and verify the new session has the repo and can push to the output branch: after `git fetch` the output branch shows a commit that takes the lock. This fire is also the start of the night; before the earliest start the session only records the check and ends.
+   - write the task ID into `Pravidla noci` on the output branch, commit and push it there (never on the preparation branch, or two copies of the night file diverge).
+8. **Trial fire.** Fire it once now (`fire_trigger`) while the user is here, and verify the new session has the repo and can push to the output branch: after `git fetch` the output branch shows a commit by the new session (the lock, or before the earliest start the wake-up record). This fire is also the start of the night; before the earliest start the session only records the check and ends.
    - Fallback when the preparation may not create the task: a night session via `create_session` (from the preparation branch, `outcome_branch`, permission mode auto, model and effort from step 5) and a task into it (`persistent_session_id`), without relay. Write relay "no" (`Štafeta: ne`) into the night rules. Fire that task once too and verify the push the same way.
    - If that is refused too, print the wake-up text and the frequency for the user to create the task by hand on the web.
    - Outside the cloud print the start prompt to paste and stop.

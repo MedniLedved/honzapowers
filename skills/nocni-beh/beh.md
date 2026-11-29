@@ -4,20 +4,26 @@ Every fire of the scheduled task is a new session with a fresh context. The nigh
 
 ## Wake-up
 1. `git fetch`, switch to the output branch and read the night file there (never from the preparation or default branch): the night rules (`Pravidla noci`) and the state (`Stav`). State `skončeno` → end without writing.
-2. **Lock.** The state holds the active session (`Aktivní session`) and the last write (`Poslední zápis`, a time with time zone, updated with every commit of the night file).
+2. **Time checks**, before the lock and the recovery:
+   - Before the earliest start (if set): take no lock and recover nothing. Commit and push only `Poslední probuzení` (the proof that the fire works) and end; if that push is rejected, end without writing.
+   - Past the latest end time (`Konec nejpozději`): take the lock (step 3), skip the recovery (uncommitted changes go into `git stash`, recorded under risks), start no new task and go to the end of the run.
+3. **Lock.** The state holds the active session (`Aktivní session`: this session's ID from `get_session`; without that tool, the start time and a short random tag) and the last write (`Poslední zápis`, a time with time zone, updated with every commit of the night).
    - Last write within 70 minutes and another session holds the lock → end at once, write nothing.
    - Older or released → take it over: write this session and the time, commit and push, then recover. If the lock push is rejected, end without writing: another session was faster.
    - While working, refresh `Poslední zápis` with every commit, not only at the end of a task, so a long task keeps its lock. Before each push check that this session still holds the lock (after `git fetch`); if not, end without pushing.
-3. **Recover after an interruption.** Commit uncommitted changes only when the plan's verification command passes. Otherwise put them into `git stash` and record that under risks. Never keep fixing red leftovers you do not remember. If the state names a piece in progress but the tree is clean and no commit holds it (a new container), record the lost piece under risks and redo it from the plan. Check tasks marked `čeká na CI` from before.
-4. Before the earliest start (if set) only record the check, release the lock and end. Past the latest end time (`Konec nejpozději`) start no new task: go to the end of the run.
+4. **Recover after an interruption.** Commit uncommitted changes only when the plan's verification command passes. Otherwise put them into `git stash` and record that under risks. Never keep fixing red leftovers you do not remember. If the state names a piece in progress but the tree is clean and no commit holds it (a new container), record the lost piece under risks and redo it from the plan. Check tasks marked `čeká na CI` from before.
 5. Write the last wake-up and continue with the loop.
 
 ## Loop over the queue (in order)
 Check every step against the prohibitions (`Zakázané`); a prohibited step is a gate.
 
+Before each new task check `Konec nejpozději`; past it start no new task and go to the end of the run.
+
 execute the plan (TDD) → verify with the plan's command and the Done gates → tick the task in the plan → commit and push to the output branch → write the state (done with evidence, next step).
 
-On the first push to the output branch open the draft PR against the base branch and write its link into the night rules (the only allowed write there). If the draft PR consent is no, open none; the morning lists the output branch instead.
+On the first push of work (not a lock commit) to the output branch open the draft PR against the base branch and write its link into the night rules (the only allowed write there). If the draft PR consent is no, open none; the morning lists the output branch instead.
+
+A rejected ordinary push is a gate: never rebase, merge or force-push. After `git fetch`: another session holds the lock → end without pushing; otherwise (commits from someone else on the output branch) record the rejected push and the foreign commits under risks, if a push still goes through, and end. The morning then sees an interrupted night.
 
 **Done** means the plan's verification command, every Done gate and CI are green. Do not wait for CI: mark the task `čeká na CI` (waiting for CI) and check it at the next task boundary or after the next wake-up. A red CI from your own change is fixed under the two-attempt limit.
 
