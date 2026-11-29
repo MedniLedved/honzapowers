@@ -2,6 +2,12 @@
 
 ## Nepublikováno
 
+## 0.9.0 — 2026-11-29
+- **Nový skill `nocni-beh`:** příprava noční práce ve dne (fronta úkolů s plány po `kontrola-planu`, otázky a brány v jedné zprávě, brány hotovo, noční soubor jako handover, hodinová úloha se zkušebním spuštěním), běh v noci bez čekání na odpověď (zámek, obnova po přerušení, štafeta na poznámku hooku o prahu kontextu, stop-loss, kandidáti na poznatek místo zápisu) a ranní shrnutí s očíslovanými rozhodnutími.
+- **Evals:** `nocni-beh-fires`, `nocni-beh-single-task-no-fire`.
+- **Napojení:** `skilly-kdy-ktery`, `docs/pouziti.md`, README.
+- Policy a hooky beze změny.
+
 ## 0.8.0 — 2026-11-27
 - **`pre-done`:** před nevratným krokem po dřívějším `pre-done` revizor prochází jen diff od posledního `pre-done`, ne celou větev.
 - **`retro`:** vedle nálezů ceny umí nález typu *kvalita*: vadu, kterou nechytily testy a zachytila revize, uživatel nebo produkce. Doklad je `soubor:řádek` nebo commit, kdo vadu chytil, zda ji chytil test a zda mohla projít nevratným krokem; metrika není potřeba. Nález třídy `project` stačí s jedním výskytem (brána druhého projektu platí jen pro `general`).

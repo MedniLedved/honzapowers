@@ -12,6 +12,7 @@
 | Soubor | Kdo ho vytváří | K čemu |
 |---|---|---|
 | `docs/handover/RRRR-MM-DD-<téma>.md` | skill `handover` | předání práce další session, včetně krátkého retro; lokálně se commituje až po tvém souhlasu, v cloudu se hned commitne na pracovní větev (kontejner by zmizel) a nabídne se vrácení |
+| `docs/handover/RRRR-MM-DD-nocni-beh-<téma>.md` | skill `nocni-beh` (příprava ve dne) | noční soubor, zároveň handover: pravidla noci se schválenými branami a frontou úkolů, v noci se přepisuje jen Stav (zámek, hotovo s důkazem, otázky, kandidáti na poznatek), ráno shrnutí s očíslovanými rozhodnutími; příprava založí hodinovou úlohu, která při velkém kontextu předá práci čerstvé session (štafeta) |
 | `docs/retro/RRRR-MM-DD-<téma>.md` | skill `retro` | změřená session s nálezy |
 | `docs/retro/RRRR-MM-DD-obdobi-<téma>.md` | skill `mesicni-projektove-retro` | retrospektiva projektu za období |
 | `.claude/kontrola-planu.md` | skill `kontrola-planu` (po tvém schválení) | kritéria kontroly plánu specifická pro projekt, nejvýš 15 bodů |
