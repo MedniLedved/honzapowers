@@ -405,6 +405,10 @@ grep -qF 'git checkout -B "$(git branch --show-current)" origin/<branch>' "$HS" 
 for w in "Personal lessons file" "žádný kandidát"; do
   grep -qF -- "$w" "$HS" && pass "handover: mentions '$w'" || fail "handover: no '$w'"
 done
+grep -qF 'Read `${CLAUDE_SKILL_DIR}/closing.md`' "$HS" && pass "handover: told to Read closing.md" || fail "handover: no Read instruction for closing.md"
+for w in "Closing order (no loop)" "The handover last" "No stale facts" "do not edit those files while closing" "One round at most"; do
+  grep -qF -- "$w" "$REPO_ROOT/skills/handover/closing.md" && pass "handover: closing order '$w'" || fail "handover: no closing order '$w'"
+done
 grep -q 'kandidat.md' "$REPO_ROOT/skills/handover/SKILL.md" && grep -q 'Lessons' "$REPO_ROOT/skills/handover/SKILL.md" \
   && pass "handover: Lessons line" || fail "handover: no Lessons line"
 
