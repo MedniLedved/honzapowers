@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3 — 2026-11-30
+- **`handover`:** pořadí uzavírání proti zacyklení. Nejdřív kontroly z CI a jejich opravy (lokálně, merge přes pull request), pak kroky vydání, handover až nakonec ve stejném PR. Handover nezapisuje stárnoucí údaje (SHA výsledku, verzi, stav CI). Poučení a kandidáti do `AGENTS.md`/`CLAUDE.md` se při uzavírání jen vypíšou, neaplikují. Po napsání handoveru nejvýš jedno kolo oprav; handover se přepíše jen při změně otevřených bodů nebo dalšího kroku.
+- Policy a hooky beze změny.
+
 ## 0.9.2 — 2026-11-29
 - **`nocni-beh`:** opravy z opakovaných revizí `pre-done`. Odložení rozpracované práce je jen `git stash push --include-untracked -- <pracovní soubory úkolu>` (nové soubory z TDD se dřív neuložily a výstup setupu čerstvého kontejneru se nesmí ukládat ani mazat). Obnova po přerušení má tři výslovné případy (nezačato / commit při zelené bráně / stash při červené); commit i kontrola čistoty se týkají jen pracovních souborů, commit vždy nese noční soubor, ve smyčce se nepoužívá `git add -A`. Zámek se commituje jako samotný noční soubor. Spec srovnaný s pořadím konce běhu.
 - Policy a hooky beze změny.
