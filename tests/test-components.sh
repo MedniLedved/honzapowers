@@ -401,6 +401,8 @@ grep -qF 'git rev-list --count origin/<integration>..HEAD' "$HS" && grep -qF 'be
   && pass "handover: branch state measured before the handover commit" || fail "handover: no branch-state check before the commit"
 grep -qF 'git checkout -B "$(git branch --show-current)" origin/<branch>' "$HS" && grep -qF "repository's default branch" "$HS" \
   && pass "handover: merged work starts the assigned branch from the old one" || fail "handover: no fresh-branch sentence for merged work"
+grep -qF 'git rev-list --count HEAD ^origin/<branch> ^origin/HEAD' "$HS" && grep -qF 'nic nepřepisuj' "$HS" \
+  && pass "handover: the branch is reset only when nothing of its own would be lost" || fail "handover: no guard against losing own commits"
 ! grep -qwF 'dev' "$HS" && pass "handover: no project-specific branch name" || fail "handover: names a project branch"
 for w in "Personal lessons file" "žádný kandidát"; do
   grep -qF -- "$w" "$HS" && pass "handover: mentions '$w'" || fail "handover: no '$w'"
