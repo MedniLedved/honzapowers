@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4 — 2026-11-30
+- **`handover`:** předávací věta přezakládá přidělenou větev jen tehdy, když na ní nezanikne vlastní commit (`git rev-list --count HEAD ^origin/<branch> ^origin/HEAD` = 0); jinak nic nepřepíše a zeptá se. Dřív to záleželo na úsudku modelu a mělký klon mohl vést ke zbytečnému resetu.
+- Policy a hooky beze změny.
+
 ## 0.9.3 — 2026-11-30
 - **`handover`:** pořadí uzavírání proti zacyklení. Nejdřív kontroly z CI a jejich opravy (lokálně, merge přes pull request), pak kroky vydání, handover až nakonec ve stejném PR. Handover nezapisuje stárnoucí údaje (SHA výsledku, verzi, stav CI). Poučení a kandidáti do `AGENTS.md`/`CLAUDE.md` se při uzavírání jen vypíšou, neaplikují. Po napsání handoveru nejvýš jedno kolo oprav; handover se přepíše jen při změně otevřených bodů nebo dalšího kroku.
 - Policy a hooky beze změny.

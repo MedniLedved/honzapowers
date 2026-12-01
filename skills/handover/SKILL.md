@@ -22,7 +22,7 @@ session's context. Link, do not copy. At most about 700 words.
 - Otherwise: `docs/handover/YYYY-MM-DD-<topic>.md` (today's date). Create `docs/handover/` if needed.
 - Never create a project `CLAUDE.md` (it would shadow `AGENTS.md`).
 - Write in the language the project uses for its docs.
-- Create the file with the Write tool, not a shell heredoc: a sandboxed shell can be read-only while Write still works.
+- Create the file with the Write tool, not a shell heredoc (the shell may be read-only).
 
 ## 2. Measure the session (the short retro)
 Run once and use only its output; do not read the transcript yourself:
@@ -38,8 +38,8 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/session-metrics" --session "${CLAUDE_SES
 4. **Open items and gates**: what is unfinished, what waits on the user (credentials, destructive or production steps, pushes to shared or default branches). If a plan file is finished, propose adding `**Stav provedení:** hotovo, <what and where released>` to its header (boxes may stay unchecked). Propose only, never edit the plan unasked.
 5. **Next step**: the concrete first action and its verification command. End it with a ready sentence in Czech for the user to paste as the first message of the new session, naming the branch from `git branch --show-current` (never invented). Choose it before the handover commit (§ 4), which would count as unmerged work:
    - Cloud session on the branch assigned to this session by the environment (named in its instructions as the development branch), never one you or the user chose or a shared one: take the integration branch from the project's `AGENTS.md`/`CLAUDE.md`, else `HEAD branch` from `git remote show origin`; run `git fetch origin <integration>` and `git rev-list --count origin/<integration>..HEAD`. If a step fails, treat it as unsure (last item).
-     - Above 0 (unmerged work): `Pracuj na větvi <branch>, push tam máš povolený.` (the paste permits that push).
-     - 0 (all merged): `Pracuj na své přidělené větvi. Dokud na ní nemáš vlastní commity, založ ji ze staré: git fetch origin <branch> && git checkout -B "$(git branch --show-current)" origin/<branch>. Pak si přečti <handover path>.` A new cloud session starts from the repository's default branch, so it would miss merged code and the handover.
+     - Above 0 (unmerged work): `Pracuj na větvi <branch>, push tam máš povolený.`.
+     - 0 (all merged): `Pracuj na své přidělené větvi. Nejdřív git fetch origin <branch>. Pokud git rev-list --count HEAD ^origin/<branch> ^origin/HEAD vrátí 0 (nemáš nic mimo staré a výchozí větve), založ ji ze staré: git checkout -B "$(git branch --show-current)" origin/<branch>. Jinak nic nepřepisuj a napiš mi, co na větvi je. Pak si přečti <handover path>.` A new cloud session starts from the repository's default branch.
    - In every other case, including `main`, a shared branch or when unsure, use `Pracuj na větvi <branch>.` without the push clause: a push there stays a gate.
 6. **Files and reading order**: paths to read first (plan, specs, this file), with section numbers.
 7. **Short retro**: 3 to 5 lines of the metrics that matter (context growth, repeated calls, re-runs, largest outputs) and at most 3 findings. Each finding: the metric as evidence, the policy rule ID it touches (`L1`..`G1`) or `new`, and the class `general` (a personal rule, never a change of the plugin policy), `project` or `one-off`. Route a `general` finding only with the user's consent: if the context has a block "Personal rules (honzapowers-osobni)", as a diff to that plugin's `pravidla.md`; otherwise as text to paste into the personal preferences on claude.ai; and only after the same finding was confirmed in a second project. Add `Lessons`: Read `${CLAUDE_SKILL_DIR}/../retro/kandidat.md` and list at most 3 candidates by it, or `žádný kandidát`; use the `Personal lessons file` line from the context if present; evidence required; propose only. For a full analysis, propose the `retro` skill.
