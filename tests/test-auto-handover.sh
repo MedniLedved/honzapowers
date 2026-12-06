@@ -354,4 +354,37 @@ node -e '
   if (!c || c.asyncRewake || !(c.timeout <= 10)) process.exit(3);' "$REPO_ROOT/hooks/hooks.json"
 assert_eq "hooks.json: async stop + synchronous stop-cloud" 0 "$?"
 
+# --- a handover already written in this session (0.10.3) ----------------------
+skill_line() { printf '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Skill","input":{"skill":"%s"}}]}}\n' "$1"; }
+echo "handover done: not eligible"
+SD="$TEST_ROOT/hd"; mkdir -p "$SD"
+hd() { # <name> <expected: yes|no> <lines...>: transcript = user, usage, then the given lines; "yes" = eligible
+  local name="$1" want="$2" got=no
+  shift 2
+  mk_transcript "$T" 130000 1h "ahoj" ""
+  [ "$#" -gt 0 ] && printf '%s\n' "$@" >>"$T"
+  rm -f "$SD"/ah-night-*
+  ah_eligible "$T" "$SD" "hd$RANDOM" && got=yes
+  assert_eq "$name" "$want" "$got"
+}
+T="$TEST_ROOT/hd.jsonl"
+SK="$(skill_line honzapowers:handover)"
+hd "handover: no skill call -> eligible" yes "$(user_line 'pokracuj')"
+hd "handover: skill after last prompt -> not eligible" no "$(user_line 'udelej handover')" "$SK"
+hd "handover: only an other skill -> eligible" yes "$(user_line 'x')" "$(skill_line honzapowers:pre-done)"
+hd "handover: new prompt after the handover -> eligible" yes "$(user_line 'handover')" "$SK" "$(user_line 'jeste jedna vec')"
+hd "handover: task-notification after it does not count as a prompt" no "$(user_line 'handover')" "$SK" "$(user_line '<task-notification>CI done</task-notification>')"
+hd "handover: stop hook feedback after it does not count" no "$(user_line 'handover')" "$SK" "$(user_line 'Stop hook feedback:\n[command hook 1]: commit')"
+hd "handover: wake text after it does not count" no "$(user_line 'handover')" "$SK" "$(user_line '[honzapowers auto-handover] wake: run bash x')"
+hd "handover: slash command is the prompt itself" no "$(user_line '<command-message>handover</command-message>\n<command-name>/handover</command-name>')"
+hd "handover: plugin-qualified slash command" no "$(user_line '<command-message>honzapowers:handover</command-message>\n<command-name>/honzapowers:handover</command-name>')"
+echo "handover done: check and stop"
+T="$TEST_ROOT/hd2.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "udelej handover"; skill_line honzapowers:handover >>"$T"
+seed hd2 3300 "$T"; run_check hd2; assert_eq "check: handover already done -> nothing" "$NOTHING" "$OUT"
+T="$TEST_ROOT/hd3.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "udelej handover"; skill_line honzapowers:handover >>"$T"
+run_stop "$(mk_input hd3 "$T")"
+assert_eq "stop: handover already done: exit" 0 "$CODE"
+[ "$SECS_TAKEN" -lt 2 ] && pass "stop: handover already done returns at once" || fail "stop: waited ${SECS_TAKEN}s"
+run_stop_cloud hd3 "$T"; [ -z "$OUT" ] && pass "stop cloud: handover already done is silent" || fail "stop cloud: $OUT"
+
 summary test-auto-handover
