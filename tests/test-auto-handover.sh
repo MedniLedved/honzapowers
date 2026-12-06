@@ -259,4 +259,31 @@ T7="$TEST_ROOT/c7.jsonl"; mk_transcript "$T7" 130000 1h "ahoj" "[honzapowers aut
 run_stop "$(mk_input c7 "$T7")"
 assert_eq "check: stale wake does not move ah-last" "$before" "$(cat "$(st ah-last c7)")"
 
+# --- pre-done review fixes -----------------------------------------------------
+echo "review: marker pasted mid-text is a user prompt"
+assert_eq "kind: marker mid-text is user" "user" "$(kind 'viz [honzapowers auto-handover] v textu')"
+echo "review: wake text outside the tail window"
+T="$TEST_ROOT/w1.jsonl"
+{ user_line "ahoj"; asst_line 130000 1h; user_line "<task-notification>Stop hook feedback: [honzapowers auto-handover] x</task-notification>"
+  for i in 1 2 3 4 5 6 7 8; do printf '{"type":"assistant","message":{"content":"%080d"}}\n' 0; done; } >"$T"
+assert_eq "kind: wake beyond tail window" "wake" "$(USAGE_TAIL_BYTES=300 ah_last_prompt_kind "$T")"
+echo "review: wall clock decides, not summed sleeps"
+SHIM="$TEST_ROOT/shim"; mkdir -p "$SHIM"
+REALDATE="$(command -v date)"
+cat >"$SHIM/date" <<SH
+#!/usr/bin/env bash
+if [ "\${1:-}" = "+%s" ] && [ -f "$TEST_ROOT/jump" ]; then echo \$(( \$($REALDATE +%s) + 3600 )); else exec $REALDATE "\$@"; fi
+SH
+chmod +x "$SHIM/date"
+T="$TEST_ROOT/j1.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
+IN="$(mk_input j1 "$T")"
+( sleep 1.5; : >"$TEST_ROOT/jump" ) &
+s0="$(now_ms)"
+env PATH="$SHIM:$PATH" HONZAPOWERS_AUTO_HANDOVER_SECS=6 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1
+jc=$?; js=$((($(now_ms) - s0) / 1000))
+wait
+rm -f "$TEST_ROOT/jump"
+assert_eq "stop: clock jump fires: exit" 2 "$jc"
+[ "$js" -lt 4 ] && pass "stop: clock jump fires early (${js}s)" || fail "stop: clock jump ignored (${js}s)"
+
 summary test-auto-handover

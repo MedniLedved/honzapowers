@@ -20,10 +20,17 @@ ah_last_prompt_kind() { # $1 = transcript; prints wake | other | user | nothing
   # Text prompts only: message content is a string (tool results use an array).
   line="$(tail -c "$USAGE_TAIL_BYTES" "$f" 2>/dev/null | grep '"type":"user"' \
     | grep '"role":"user","content":"' | tail -n 1)"
+  # Nothing in the tail (a long turn pushed the last prompt out): look once in the whole file.
+  [ -n "$line" ] || line="$(grep '"type":"user"' "$f" 2>/dev/null | grep '"role":"user","content":"' | tail -n 1)"
   [ -n "$line" ] || return 0
+  line="${line#*\"role\":\"user\",\"content\":\"}"
   case "$line" in
-    *"$AH_MARKER"* | *queued-remote-notifications*) printf wake ;;
-    *"<task-notification>"*) printf other ;;
+    "<task-notification>"*)
+      case "$line" in
+        *"$AH_MARKER"* | *queued-remote-notifications*) printf wake ;;
+        *) printf other ;;
+      esac ;;
+    "$AH_MARKER"*) printf wake ;;
     *) printf user ;;
   esac
 }

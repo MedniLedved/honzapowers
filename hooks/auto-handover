@@ -64,10 +64,11 @@ mode_stop() {
   ah_eligible "$transcript" "$state_dir" "$key" || exit 0
   # Wait in polls. The line-count baseline is taken in the first round: the
   # transcript is still being appended to right after Stop.
-  local elapsed=0 base="" cur arm
-  while [ "$elapsed" -lt "$AH_SECS" ]; do
+  # The deadline is wall-clock time, so a suspended laptop or a clock jump
+  # cannot stretch the wait.
+  local deadline=$((now + AH_SECS)) base="" cur arm
+  while [ "$(date +%s)" -lt "$deadline" ]; do
     sleep "$AH_POLL"
-    elapsed=$((elapsed + AH_POLL))
     arm="$(head -c 100 "$state_dir/ah-arm-$key" 2>/dev/null)"
     [ "$arm" = "$token" ] || exit 0
     cur="$(line_count "$transcript")"
