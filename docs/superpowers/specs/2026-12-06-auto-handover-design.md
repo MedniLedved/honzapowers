@@ -1,0 +1,101 @@
+# Spec: automatický handover před vypršením cache
+
+**Stav:** návrh 2026-12-06 (čeká na schválení) · **Zdroj:** konverzace 2026-12-05/06 (zvolena varianta C, handover i nad 200k) · **Cílová verze:** 0.10.0 (mění výchozí policy, ručně vydaná)
+
+## 1. Záměr a proč
+Když uživatel od počítače odejde a vrátí se po vypršení prompt cache, další požadavek zapíše celý kontext znovu. Na předplatném s TTL 1 h to stojí 2× cenu vstupu za každý token kontextu, u 200k kontextu na Opus 5.5 asi 1,60 $ (nebo odpovídající část limitu). Dnes plugin handover jen **navrhne**, a to až po návratu (hook `session-start` při `resume`), kdy je zápis už zaplacený.
+
+Nově plugin sám spustí handover zhruba v 55. minutě nečinnosti, dokud je cache ještě teplá. Handover čte kontext z cache za 0,05× a navíc odpočet obnoví, takže návrat do další hodiny je levný. Když uživatel u počítače pracuje, zůstává handover jen doporučením na smysluplném místě (L10 beze změny smyslu).
+
+## 2. Cíle, ne-cíle, anti-cíle
+**Cíle**
+- Automatický handover v nečinné session s kontextem ≥ 80k a TTL 1 h, spuštěný v 55. minutě od poslední odpovědi.
+- Nejvýš jeden automatický handover na jednu pauzu.
+- Funguje bez ručního spouštění claude CLI: lokálně (terminál, VS Code, desktop) i v cloud session.
+
+**Ne-cíle**
+- Udržování cache naživu (keepalive). Automatika cache neprodlužuje záměrně, jen jednou jako vedlejší efekt handoveru.
+- Automatika při TTL 5 min (API klíč, usage credits, Bedrock/Vertex): pauza nad 4 min je běžná a handover by rušil práci.
+- Vypínání idle compaction. Ta zůstane, jak je (rozhodnutí uživatele 2026-12-06).
+- Spuštění `pre-done` v automatickém handoveru.
+
+**Anti-cíle** (selhání, i kdyby to technicky fungovalo)
+- Smyčka: handover → nová odpověď → nový odpočet → další handover.
+- Handover, když uživatel u počítače pracuje (i pomalu, s pauzami pod 55 min).
+- Automatický handover označí neověřenou práci za hotovou.
+- Automatika v nočním běhu (`nocni-beh`), který má vlastní štafetu.
+- Commit bez souhlasu lokálně.
+
+## 3. Ověřená fakta (zdroje)
+- TTL hlavní konverzace: předplatné v limitu 1 h; usage credits, API klíč, Bedrock/Vertex 5 min; subagenti 5 min; každý požadavek s cache odpočet obnoví. <https://code.claude.com/docs/en/prompt-caching>
+- Cloud session na předplatném má 1 h: přepis této session obsahuje `"cache_creation":{"ephemeral_1h_input_tokens":2557,"ephemeral_5m_input_tokens":0}`.
+- Ceny: zápis 5 min 1,25×, zápis 1 h 2×, čtení 0,1× (Opus 5.5 a Sonnet 5.5 0,05×). Opus 5.5: vstup 4 $, výstup 20 $/MTok. <https://platform.claude.com/docs/en/about-claude/pricing>
+- `idleCompaction` (výchozí zapnuto, v2.1.290+): jen lokálně (terminál, VS Code, desktop Code), TTL 1 h, kontext ≥ 200k (`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`, min. 100k), asi 1 h od posledního požadavku, počítač nespí. V cloud session ne. <https://code.claude.com/docs/en/settings-reference#idlecompaction> (znění ze shrnutí stránky)
+- Hook s `"asyncRewake": true` „runs in the background and wakes Claude on exit code 2“; výstup (stderr) dostane Claude jako systémovou připomínku. <https://code.claude.com/docs/en/hooks>
+- `Notification` s `idle_prompt` nic spustit neumí. `CronCreate`/`/loop` běží jen v běžící session a v cloudu nepřežijí uvolnění kontejneru. Desktopové naplánované úlohy a cloud rutiny zakládají novou session. <https://code.claude.com/docs/en/scheduled-tasks>, <https://code.claude.com/docs/en/routines>
+- Cloud session se po nečinnosti zastaví a kontejner se uvolní; doba není zdokumentovaná. <https://code.claude.com/docs/en/claude-code-on-the-web>
+- Režim účtování žádný hook nevidí; TTL je jeho spolehlivý zástupce (z přepisu; stavový řádek má `prompt_cache.ttl` a `expires_at`, ale je to nastavení uživatele).
+
+## 4. Ekonomika a práh
+C = kontext v MTok, Opus 5.5.
+- Návrat po vypršení bez handoveru: R = 8 $ · C (2× vstup).
+- Automatický handover: ~6 požadavků čte C za 0,2 $/MTok, ~3k výstupu, ~10k nového vstupu: H ≈ 1,2 $ · C + 0,14 $.
+- Vyplatí se, když q · R > H, kde q je pravděpodobnost, že by uživatel pokračoval ve staré session. Hranice: q = 0,8 → 27k, q = 0,5 → 50k, q = 0,3 → 117k.
+- **Práh 80k** (odpovídá q ≈ 0,4). Konfigurovatelný proměnnou prostředí.
+- Idle compaction stojí řádově stejně (čtení C, souhrn, jeho nový zápis), ale jen ≥ 200k lokálně a nevznikne soubor v repu. Při souběhu nad 200k lokálně proběhne compaction asi v 115. minutě navíc (~0,2 $). Přijato.
+
+## 5. Varianty
+- **A) Hook pluginu s `asyncRewake`:** nejlevnější, model nic nedělá; v cloudu zanikne s kontejnerem.
+- **B) Plánuje model** (`send_later`/`ScheduleWakeup`): přežije kontejner, ale volání nástroje v každém tahu, zapomínání, místo v policy.
+- **C) Hybrid (zvoleno):** všude A; v cloudu doplnit omezenou B jen tehdy, když spike (§ 7) ukáže, že kontejner nečinnost 56 min nepřežije.
+
+## 6. Návrh
+### 6.1 Odpočet (hook `Stop`, nový skript `hooks/auto-handover`)
+Registrace v `hooks/hooks.json`: událost `Stop`, `"asyncRewake": true`, timeout podle spiku (§ 7).
+
+Při každém `Stop`:
+1. Vypnuto (`HONZAPOWERS_AUTO_HANDOVER=0`) → konec.
+2. Klíč session jako v `user-prompt-submit`. Stavový adresář `CLAUDE_PLUGIN_DATA` (stejný fallback).
+3. Existuje `ah-fired-<key>` (handover v této pauze už proběhl) → konec. Tím odpadá smyčka: `Stop` po handoverovém tahu nic nespustí.
+4. Kontext z `last_context_tokens` < práh (`HONZAPOWERS_AUTO_HANDOVER_TOKENS`, výchozí 80000) → konec.
+5. TTL z posledního záznamu s `cache_creation`: `ephemeral_1h_input_tokens > 0` → 1 h; `ephemeral_5m > 0` → 5 min; nic → neznámé. Jen 1 h pokračuje (nová funkce v `hooks/lib/usage.sh`).
+6. Zapíše `ah-arm-<key>` = jedinečný token (čas + PID) a velikost přepisu.
+7. Čeká po minutách do `HONZAPOWERS_AUTO_HANDOVER_MIN` (výchozí 55). Každou minutu: token v `ah-arm` už není jeho → konec (novější odpočet ho nahradil; žije tak nejvýš jeden). Přepis se zvětšil → konec (aktivita).
+8. Po uplynutí: zapíše `ah-fired-<key>`, vypíše budicí text na stderr, exit 2.
+
+`user-prompt-submit` při každém promptu smaže `ah-fired-<key>` (nová aktivita = nová pauza). Bez jq, bez sítě, chyby končí tiše (jako ostatní hooky).
+
+### 6.2 Budicí text (anglicky, AI-facing)
+Říká: cache vyprší asi za 5 minut a uživatel je pryč; pokud jde o noční běh `nocni-beh`, skonči jedním řádkem bez akce; jinak spusť skill `honzapowers:handover` v automatickém režimu; nic neplánuj; skonči jedním řádkem česky s cestou k souboru.
+
+### 6.3 Skill `handover`, automatický režim
+- `description`: doplnit spouštěč „or when the honzapowers auto-handover wake-up text asks for it“.
+- Nová sekce „Auto mode“:
+  - Žádné otázky, žádný `pre-done`. Změněný kód od posledního `pre-done` zapsat jako **rozpracovaný, pre-done čeká**, nikdy jako hotový.
+  - Cloud: commit a push jen souboru handoveru podle § 4 (už dnes bez ptaní).
+  - Lokálně: soubor jen zapsat, necommitovat. Otázku „Commitnout handover?“ zapsat do posledního řádku pro uživatele.
+  - Na začátek souboru: „Automatický handover v nečinnosti (55. min)“.
+  - Poslední řádek uživateli: `Automatický handover před vypršením cache: <cesta>. Pokračuj novou session s předávací větou z oddílu Další krok.`
+
+### 6.4 Policy a návodné skilly
+- **L10** (rozpočet 3 200 znaků, dnes 2 584): po pauze nad ~1 h navrhnout handover a novou session; při práci jen návrh na smysluplném místě, pre-done první; výjimka: budicí text auto-handoveru ho spustí bez ptaní.
+- **S5**: „never start it unasked“ doplnit „except the auto-handover wake-up“.
+- `skills/skilly-kdy-ktery`: stejná výjimka u `handover`.
+- `skills/nocni-beh/SKILL.md`: budicí text auto-handoveru v běhu ukončit bez akce.
+- `docs/pouziti.md`, `README.md`: česky popsat chování a proměnné `HONZAPOWERS_AUTO_HANDOVER`, `_TOKENS`, `_MIN`.
+
+### 6.5 Cloud (podle spiku)
+- Kontejner přežije 56 min nečinnosti → nic navíc.
+- Nepřežije → samostatný krátký návrh omezené varianty B (jedno probuzení `send_later` na pauzu, jen ≥ 80k, probuzení si ověří aktuálnost a jinak skončí jedním řádkem) předložený uživateli před plánem. Do té doby se cloud chová jako dnes plus odpočet, který může zaniknout.
+
+## 7. Spike (před plánem, zahodí se)
+1. **Lokální `asyncRewake`:** v tomto kontejneru s claude CLI v `tmux` a testovacím hookem s krátkým odpočtem ověřit, (a) zda dlouhý `asyncRewake` hook ruší timeout hooku a jak ho nastavit, (b) že exit 2 probudí nečinnou session a text dojde Claudovi, (c) co se stane s odpočtem, když uživatel mezitím napíše. Uživatel nic nespouští.
+2. **Přežití cloud kontejneru:** v této session pustit na pozadí proces, který každou minutu zapisuje čas do souboru, a přes `send_later` se probudit za 60 min; podle souboru zjistit, zda kontejner (a proces) běžel celou dobu.
+
+## 8. Testy a ověření
+- Nový `tests/test-auto-handover.sh` se smyšlenými přepisy a odpočtem v sekundách (testovací proměnná): pod prahem nic; TTL 5 min nic; nahrazení starého odpočtu novým; aktivita zruší odpočet; `ah-fired` brání druhému handoveru; prompt `ah-fired` smaže; po uplynutí exit 2 a budicí text na stderr.
+- `tests/test-components.sh`: rozpočet policy, popis skillu handover.
+- `bash tests/run-tests.sh` ⇒ `ALL PASS`; `claude plugin validate --strict .`; shoda verze v `plugin.json` a marketplace.
+
+## 9. Ponecháno stavitelovi
+Názvy stavových souborů, přesné znění budicího textu a nových vět policy (v rozpočtu), struktura testu, rozdělení na commity.
