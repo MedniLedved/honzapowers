@@ -105,7 +105,7 @@ git commit -m "feat(nocni-beh): příprava vypíše návod na start v session u�
 - Consumes: `navod-spusteni.md` (Task 1), pole `ID naplánované úlohy` v `Pravidla noci`.
 - Produces: oddíl `## Start` (Task 3 na něj odkazuje z výběru režimu).
 
-- [ ] **Step 1: Uprav testy běhu (červeně)**
+- [x] **Step 1: Uprav testy běhu (červeně)**
 - odeber z `has_all beh.md`: `release the lock`, `fire_trigger`, `\`Štafeta: ne\``, `ends the run without relay`, `If the fire is rejected, retake the lock`, `commit and push the released lock`, `After each task leaves the loop`, `continue without relay for the rest of this session`, `no recovery`, `a session from \`create_new_session_on_fire\` gets a single prompt`, `On the fallback path one persistent session`;
 - smaž oba bloky `r="$(sed -n '/^## Hand-off/,...` (relay: 4 fráze; no-relay exception);
 - v `l="$(sed -n '/^## Loop over the queue/,/^## Hand-off/p'` změň konec na `/^## End of the run/`;
@@ -119,12 +119,12 @@ s="$(grep -n '^## Start' "$N/beh.md" | cut -d: -f1)"; w="$(grep -n '^## Wake-up'
 ! grep -q '^## Hand-off' "$N/beh.md" && pass "nocni-beh beh.md: no relay section" || fail "nocni-beh beh.md: relay section left"
 ```
 
-- [ ] **Step 2: Ověř červenou**
+- [x] **Step 2: Ověř červenou**
 
 Run: `bash tests/test-components.sh 2>&1 | grep -E '^FAIL' | grep 'beh.md'`
 Expected: FAIL u nových frází.
 
-- [ ] **Step 3: Přepiš `beh.md`**
+- [x] **Step 3: Přepiš `beh.md`**
 - Úvod: one session the user opened runs the night; an hourly wake-up task wakes it; each task runs in a subagent so this session's context stays small.
 - Wake-up krok 3: závorku „(the fallback task wakes the same session)“ → „(the wake-up task wakes the same session)“.
 - `## Start` (před `## Wake-up`; the user is present, only now may the night ask): 1) `git fetch`, output branch, night file `běží`, else tell the user in Czech and end; 2) time checks and lock as in Wake-up steps 2–3 (the lock push proves pushing works; a rejected push: tell the user why and end); 3) the wake-up task: `create_trigger` that fires every hour (doslova „fires every hour“), no `persistent_session_id` (it then wakes this same session, the way `send_later` does), model from the night rules (effort cannot be set on a scheduled task), wake-up text below; write its ID into `Pravidla noci` (allowed write), commit and push; if auto rejects it, ask the user once for a yes and retry; without it continue without a wake-up and record a risk; 4) tell the user in Czech „Noc běží. Okno můžeš zavřít, ráno napiš do nové session ‚jak dopadla noc‘.“ and go on with Wake-up step 4 and the loop in the same turn; before the earliest start, create the wake-up task, tell the user „Noc začne v <čas>, okno můžeš zavřít.“ and end the turn.
@@ -134,12 +134,12 @@ Expected: FAIL u nových frází.
 - Smaž `## Hand-off (relay)` celý; v textu konce „Never create a handover…“ ponech větu o handoveru, „Never create a scheduled task.“ → „Never create a scheduled task other than the wake-up task at the start.“
 - Poslední řádek: „Without a wake-up task one session runs until the usage limit stops it…“ (zachovej frázi `runs until the usage limit stops it`).
 
-- [ ] **Step 4: Ověř zelenou**
+- [x] **Step 4: Ověř zelenou**
 
 Run: `bash tests/test-components.sh 2>&1 | grep -E '^FAIL' | grep 'beh.md'`
 Expected: prázdný výstup.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add skills/nocni-beh/beh.md tests/test-components.sh docs/plans/2026-12-06-nocni-beh-start-v-session.md
 git commit -m "feat(nocni-beh): start v session uživatele, buzení a podagenti místo štafety"
