@@ -1,6 +1,6 @@
 # Spec: automatický handover před vypršením cache
 
-**Stav:** návrh 2026-12-06 (čeká na schválení); kontrola 2026-12-06: 9 nálezů, opraveno 8, otázky 1, zamítnuto 0; druhé kolo: 4 nálezy, opraveno 4. · **Zdroj:** konverzace 2026-12-05/06 (zvolena varianta C, handover i nad 200k) · **Cílová verze:** 0.10.0 (mění výchozí policy, ručně vydaná)
+**Stav:** schváleno 2026-12-06 (práh 120k); kontrola 2026-12-06: 9 nálezů, opraveno 8, otázky 1, zamítnuto 0; druhé kolo: 4 nálezy, opraveno 4. · **Zdroj:** konverzace 2026-12-05/06 (zvolena varianta C, handover i nad 200k) · **Cílová verze:** 0.10.0 (mění výchozí policy, ručně vydaná)
 
 ## 1. Záměr a proč
 Když uživatel od počítače odejde a vrátí se po vypršení prompt cache, další požadavek zapíše celý kontext znovu. Na předplatném s TTL 1 h to stojí 2× cenu vstupu za každý token kontextu, u 200k kontextu na Opus 5.5 asi 1,60 $ (nebo odpovídající část limitu). Dnes plugin handover jen **navrhne**, a to až po návratu (hook `session-start` při `resume`), kdy je zápis už zaplacený.
@@ -9,7 +9,7 @@ Nově plugin sám spustí handover zhruba v 55. minutě nečinnosti, dokud je ca
 
 ## 2. Cíle, ne-cíle, anti-cíle
 **Cíle**
-- Automatický handover v nečinné session s kontextem ≥ 80k a TTL 1 h, spuštěný v 55. minutě od poslední odpovědi.
+- Automatický handover v nečinné session s kontextem ≥ 120k a TTL 1 h, spuštěný v 55. minutě od poslední odpovědi.
 - Nejvýš jeden automatický handover na jednu pauzu.
 - Funguje bez ručního spouštění claude CLI: lokálně (terminál, VS Code, desktop) i v cloud session.
 
@@ -41,7 +41,7 @@ C = kontext v MTok, Opus 5.5.
 - Návrat po vypršení bez handoveru: R = 8 $ · C (2× vstup).
 - Automatický handover: ~6 požadavků čte C za 0,2 $/MTok, ~3k výstupu, ~10k nového vstupu: H ≈ 1,2 $ · C + 0,14 $.
 - Vyplatí se, když q · R > H, kde q je pravděpodobnost, že by se uživatel bez automatiky vrátil po vypršení cache (nad 60 min) a pokračoval ve staré session. Kdo se vrátí mezi 55. a 115. minutou, pokračuje díky handoveru levně; kdo se vrátí později a přesto pokračuje ve staré session, zaplatí R i H. Hranice: q = 0,8 → 27k, q = 0,5 → 50k, q = 0,3 → 117k.
-- **Práh 80k** (odpovídá q ≈ 0,4). Konfigurovatelný proměnnou prostředí.
+- **Práh 120k** (odpovídá q ≈ 0,3; uživatel po návratu spíš zakládá novou session). Konfigurovatelný proměnnou prostředí.
 - Idle compaction stojí řádově stejně (čtení C, souhrn, jeho nový zápis), ale jen ≥ 200k lokálně a nevznikne soubor v repu. Při souběhu nad 200k lokálně proběhne compaction asi v 115. minutě navíc (~0,2 $). Přijato.
 
 ## 5. Varianty
@@ -59,7 +59,7 @@ Při každém `Stop`:
    Noční běh: když v `docs/handover/` existuje noční soubor ve stavu `běží` s poslední aktivitou do 3 h (definice „poslední aktivity“ a přerušené noci podle `skills/nocni-beh/SKILL.md`), konec. Přerušená noc (aktivita starší než 3 h) automatiku nepotlačí (rozhodnutí stavitele; budicí text má tutéž kontrolu jako pojistku).
 3. Existuje `ah-fired-<key>` (handover v této pauze už proběhl) → konec. Tím odpadá smyčka: `Stop` po handoverovém tahu nic nespustí.
    Pojistka proti smyčce nezávislá na tom, zda probuzení spouští `UserPromptSubmit`: `user-prompt-submit` maže `ah-fired` jen u promptu **bez** značky budicího textu (krok níže), takže ani probuzení samo pojistku nezruší.
-4. Kontext z existující funkce `last_context_tokens` (`hooks/lib/usage.sh`) < práh (`HONZAPOWERS_AUTO_HANDOVER_TOKENS`, výchozí 80000) → konec.
+4. Kontext z existující funkce `last_context_tokens` (`hooks/lib/usage.sh`) < práh (`HONZAPOWERS_AUTO_HANDOVER_TOKENS`, výchozí 120000) → konec.
 5. TTL z posledního záznamu s `cache_creation`: `ephemeral_1h_input_tokens > 0` → 1 h; `ephemeral_5m > 0` → 5 min; nic → neznámé. Jen 1 h pokračuje (nová funkce v `hooks/lib/usage.sh`).
 6. Zapíše `ah-arm-<key>` = jedinečný token (čas + PID) a velikost přepisu.
 7. Čeká po minutách do `HONZAPOWERS_AUTO_HANDOVER_MIN` (výchozí 55). Každou minutu: token v `ah-arm` už není jeho → konec (novější odpočet ho nahradil; žije tak nejvýš jeden). V přepisu přibyl řádek `"type":"user"` nebo `"type":"assistant"` (čte se jen přírůstek od uloženého offsetu) → konec (aktivita). Jiné zápisy Claude Code během nečinnosti (titulek, snapshot, výstup hooků) odpočet nezruší. Tento přírůstek přepisu je záměrně hrubé měřítko: dokončený úkol na pozadí ji zvětší a zruší odpočet, ale jeho tah skončí dalším `Stop`, který odpočet založí znovu.
@@ -90,7 +90,7 @@ Rozpočet 3 200 znaků, dnes 2 584; obě změny dohromady přidají asi 150. Cí
 
 ### 6.5 Cloud (podle spiku)
 - Kontejner přežije 56 min nečinnosti → nic navíc.
-- Nepřežije → samostatný krátký návrh omezené varianty B (jedno probuzení `send_later` na pauzu, jen ≥ 80k, probuzení si ověří aktuálnost a jinak skončí jedním řádkem) předložený uživateli před plánem. Do té doby se cloud chová jako dnes plus odpočet, který může zaniknout.
+- Nepřežije → samostatný krátký návrh omezené varianty B (jedno probuzení `send_later` na pauzu, jen ≥ 120k, probuzení si ověří aktuálnost a jinak skončí jedním řádkem) předložený uživateli před plánem. Do té doby se cloud chová jako dnes plus odpočet, který může zaniknout.
 
 Plán se píše až po spiku 7.1; když spike neprojde, plán se nepíše a návrh se vrací uživateli. Plán pokryje jen část A (lokální i cloud odpočet, policy, skilly, testy). Omezená varianta B v cloudu není součástí plánu; pokud ji spike vyžádá, přijde jako samostatný návrh.
 
