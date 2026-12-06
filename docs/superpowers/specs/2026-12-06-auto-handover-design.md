@@ -115,3 +115,10 @@ Názvy stavových souborů, přesné znění budicího textu a nových vět poli
 - 7.1 (e) `run-hook.cmd` volá `exec bash`, kód i stderr projdou. Přepis za 10 min nečinnosti nevyrostl.
 - 7.2 Cloud kontejner nečinné session zastavil asi 5 min po konci tahu (minutový zápis skončil v 11:08, tah skončil 11:03); procesy zanikly, soubory v `/tmp` přežily. `send_later` session po 62 min probudil. Cloud session poznáme podle `CLAUDE_CODE_REMOTE=true`.
 - Důsledek: lokálně varianta A; v cloudu A nefunguje, potřebná je omezená varianta B (§ 6.5).
+
+## 11. Upřesnění při plánování (2026-12-06, schválená varianta B pro cloud)
+- **Cloudové probuzení nenese značku v promptu:** `send_later` přijde jako `<task-notification>` typu `queued-remote-notifications` a text se čte nástrojem (doloženo přepisem této session). Proto se pojistky neopírají o `UserPromptSubmit`:
+  - Aktivitu zapisuje hook `Stop` (`ah-last` = čas a počet řádků přepisu) po každém tahu, **kromě** tahu probuzení (poslední textová zpráva uživatele začíná `<task-notification>` a obsahuje značku nebo `queued-remote-notifications`).
+  - `ah-fired` maže hook `Stop`, když poslední textová zpráva uživatele je skutečný prompt (ne `<task-notification>`). Mazání v `user-prompt-submit` z § 6.1 odpadá.
+- **Noční běh** se pozná podle prvního promptu session: obsahuje `honzapowers:nocni-beh` (start i probuzení noci ho podle skillu jmenují). Nahrazuje kontrolu nočního souboru ze § 6.1; denní session automatiku nikdy neztlumí.
+- **Cloud (varianta B):** `UserPromptSubmit` v cloudu (`CLAUDE_CODE_REMOTE=true`) při způsobilosti a bez čekajícího probuzení přidá poznámku: na konci tahu jednou zavolat `send_later` za 55 min se zprávou, která spustí `bash '<plugin>/hooks/auto-handover' check '<klíč>' '<stavový adresář>'`. Skript rozhodne: `HANDOVER` (≥ 54 min od `ah-last`), přeplánovat na zbytek do 55 min, nebo nic. Probuzení nikdy nepočítá jako aktivita, takže řetěz neaktuálních probuzení odpočet neposouvá.
