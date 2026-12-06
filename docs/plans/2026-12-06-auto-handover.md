@@ -88,7 +88,7 @@ hooks.json, nový blok:
   "shell": "bash", "timeout": 3600, "asyncRewake": true } ] } ]
 ```
 
-- [ ] **Step 1: Testy sekce `stop`** (`HONZAPOWERS_AUTO_HANDOVER_SECS=2`, `_POLL=1`, vstup `{"session_id":…,"transcript_path":…,"hook_event_name":"Stop"}`):
+- [x] **Step 1: Testy sekce `stop`** (`HONZAPOWERS_AUTO_HANDOVER_SECS=2`, `_POLL=1`, vstup `{"session_id":…,"transcript_path":…,"hook_event_name":"Stop"}`):
   - `stop: eligible wakes` → kód 2, stderr obsahuje `[honzapowers auto-handover]` a `honzapowers:handover`, `ah-fired` existuje; totéž přes `run-hook.cmd` (`stop: wrapper passes exit 2`).
   - `stop: below threshold` (119k) → kód 0, prázdný stderr, `ah-last` a `ah-path` zapsány.
   - `stop: 5m ttl no wake` → kód 0.
@@ -102,10 +102,10 @@ hooks.json, nový blok:
   - `stop: night session` → kód 0 do 2 s.
   - `stop: cloud returns at once` (`CLAUDE_CODE_REMOTE=true`) → kód 0 do 2 s, `ah-last` zapsán.
   - `stop: disabled` → kód 0, nic nezapsáno.
-- [ ] **Step 2:** Spustit → FAIL.
-- [ ] **Step 3:** Implementovat `hooks/auto-handover` režim `stop` a blok v `hooks/hooks.json`.
-- [ ] **Step 4:** `bash tests/test-auto-handover.sh` → PASS; `bash tests/run-tests.sh` → `ALL PASS`.
-- [ ] **Step 5:** Commit `feat(hooks): auto-handover – zápis aktivity a lokální odpočet`.
+- [x] **Step 2:** Spustit → FAIL.
+- [x] **Step 3:** Implementovat `hooks/auto-handover` režim `stop` a blok v `hooks/hooks.json`.
+- [x] **Step 4:** `bash tests/test-auto-handover.sh` → PASS; `bash tests/run-tests.sh` → `ALL PASS`.
+- [x] **Step 5:** Commit `feat(hooks): auto-handover – zápis aktivity a lokální odpočet`.
 
 ### Task 3: Cloud – režimy `prompt` a `check`
 

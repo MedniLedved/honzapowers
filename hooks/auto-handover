@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# honzapowers auto-handover. Modes: stop | prompt | check.
+#
+# stop   (Stop hook, asyncRewake): records the end of every turn and, locally,
+#        waits in the background; when the user has been away for AUTO_HANDOVER_MIN
+#        minutes and the prompt cache (TTL 1 h) is about to expire it exits 2,
+#        which wakes the session with a handover request on stderr.
+# prompt (UserPromptSubmit, cloud only) and check: see below.
+# Never prints transcript or prompt content. No network, no jq, state only in
+# CLAUDE_PLUGIN_DATA (fallback: private per-user temp dir).
+set -u
+export LC_ALL=C
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+# shellcheck source=lib/common.sh
+. "$SCRIPT_DIR/lib/common.sh" 2>/dev/null || exit 0
+# shellcheck source=lib/usage.sh
+. "$SCRIPT_DIR/lib/usage.sh" 2>/dev/null || exit 0
+# shellcheck source=lib/auto-handover.sh
+. "$SCRIPT_DIR/lib/auto-handover.sh" 2>/dev/null || exit 0
+
+umask 077
+ah_config
+
+read_input() { # sets input, transcript, key, state_dir
+  input="$(cat 2>/dev/null)"
+  transcript="$(to_bash_path "$(json_string transcript_path)")"
+  key="$(sanitize "$(json_string session_id)")"
+  key="${key//\//}"
+  if [ -z "$key" ] && [ -n "$transcript" ]; then
+    key="${transcript##*/}"
+    key="$(sanitize "${key%.jsonl}")"
+    key="${key//\//}"
+  fi
+  state_dir="${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}/honzapowers-$(id -u 2>/dev/null || echo 0)}"
+}
+
+line_count() { # transcript line count, digits only
+  local n
+  n="$(wc -l <"$1" 2>/dev/null | tr -d ' ')"
+  case "$n" in '' | *[!0-9]*) n=0 ;; esac
+  printf '%s' "$n"
+}
+
+mode_stop() {
+  read_input
+  [ -n "$transcript" ] && [ -f "$transcript" ] && [ -n "$key" ] || exit 0
+  [ "${HONZAPOWERS_AUTO_HANDOVER:-1}" = 0 ] && exit 0
+  local kind
+  kind="$(ah_last_prompt_kind "$transcript")"
+  case "$kind" in
+    wake) exit 0 ;; # a wake turn is not user activity: keep ah-last, start nothing
+    user) rm -f "$state_dir/ah-fired-$key" 2>/dev/null ;;
+  esac
+  mkdir -p "$state_dir" 2>/dev/null || exit 0
+  local now token
+  now="$(date +%s)"
+  token="$$-$RANDOM-$now"
+  printf '%s %s\n' "$now" "$(line_count "$transcript")" >"$state_dir/ah-last-$key" 2>/dev/null
+  printf '%s\n' "$transcript" >"$state_dir/ah-path-$key" 2>/dev/null
+  printf '%s\n' "$token" >"$state_dir/ah-arm-$key" 2>/dev/null
+  [ "${CLAUDE_CODE_REMOTE:-}" = true ] && exit 0
+  [ -e "$state_dir/ah-fired-$key" ] && exit 0
+  ah_eligible "$transcript" "$state_dir" "$key" || exit 0
+  # Wait in polls. The line-count baseline is taken in the first round: the
+  # transcript is still being appended to right after Stop.
+  local elapsed=0 base="" cur arm
+  while [ "$elapsed" -lt "$AH_SECS" ]; do
+    sleep "$AH_POLL"
+    elapsed=$((elapsed + AH_POLL))
+    arm="$(head -c 100 "$state_dir/ah-arm-$key" 2>/dev/null)"
+    [ "$arm" = "$token" ] || exit 0
+    cur="$(line_count "$transcript")"
+    if [ -z "$base" ]; then base="$cur"; elif [ "$cur" -gt "$base" ]; then exit 0; fi
+  done
+  date +%s >"$state_dir/ah-fired-$key" 2>/dev/null
+  ah_handover_text >&2
+  exit 2
+}
+
+case "${1:-}" in
+  stop) mode_stop ;;
+esac
+exit 0

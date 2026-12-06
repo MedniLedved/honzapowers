@@ -83,4 +83,96 @@ assert_eq "config: defaults" "120000 55 3300 60" "$AH_TOKENS $AH_MIN $AH_SECS $A
 case "$(ah_handover_text)" in "[honzapowers auto-handover] The prompt cache expires"*"away for 55 minutes"*"honzapowers:handover"*) pass "text: handover" ;; *) fail "text: handover" ;; esac
 case "$(ah_wake_message k /s)" in "[honzapowers auto-handover] wake: run bash '"*"/hooks/auto-handover' check 'k' '/s' and do exactly what it prints.") pass "text: wake message" ;; *) fail "text: wake message: $(ah_wake_message k /s)" ;; esac
 
+# --- stop mode ---------------------------------------------------------------
+SDATA="$CLAUDE_PLUGIN_DATA"
+mk_input() { # <session> <transcript>
+  local f="$TEST_ROOT/in-$RANDOM$RANDOM.json"
+  printf '{"session_id":"%s","transcript_path":"%s","hook_event_name":"Stop"}' \
+    "$1" "$(json_escape_path "$(native_path "$2")")" >"$f"
+  printf '%s' "$f"
+}
+# run_stop <input-file> [runner...]; sets CODE, ERR, SECS_TAKEN
+run_stop() {
+  local in="$1" s e
+  shift
+  s="$(now_ms)"
+  ERR="$(env HONZAPOWERS_AUTO_HANDOVER_SECS=2 HONZAPOWERS_AUTO_HANDOVER_POLL=1 "${@:-bash}" "$HOOK" stop <"$in" 2>&1 >/dev/null)"
+  CODE=$?
+  e="$(now_ms)"
+  SECS_TAKEN=$(((e - s) / 1000))
+}
+st() { printf '%s/%s-%s' "$SDATA" "$1" "$2"; } # state file path: st ah-last key
+
+echo "stop: eligible wakes"
+T="$TEST_ROOT/s1.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
+run_stop "$(mk_input s1 "$T")"
+assert_eq "stop: eligible wakes: exit" 2 "$CODE"
+case "$ERR" in *"[honzapowers auto-handover]"*"honzapowers:handover"*) pass "stop: stderr text" ;; *) fail "stop: stderr text: $ERR" ;; esac
+[ -f "$(st ah-fired s1)" ] && pass "stop: ah-fired written" || fail "stop: ah-fired written"
+[ -f "$(st ah-last s1)" ] && [ -f "$(st ah-path s1)" ] && pass "stop: ah-last, ah-path written" || fail "stop: ah-last, ah-path written"
+T="$TEST_ROOT/s1w.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
+env HONZAPOWERS_AUTO_HANDOVER_SECS=2 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$WRAPPER" auto-handover stop <"$(mk_input s1x "$T")" >/dev/null 2>&1
+assert_eq "stop: wrapper passes exit 2" 2 "$?"
+
+echo "stop: below threshold / 5m / disabled / night / cloud"
+T="$TEST_ROOT/s2.jsonl"; mk_transcript "$T" 119000 1h "ahoj" "pokracuj"
+run_stop "$(mk_input s2 "$T")"
+assert_eq "stop: below threshold: exit" 0 "$CODE"; assert_eq "stop: below threshold: stderr" "" "$ERR"
+[ -f "$(st ah-last s2)" ] && [ -f "$(st ah-path s2)" ] && pass "stop: below threshold writes ah-last/ah-path" || fail "stop: below threshold writes ah-last/ah-path"
+T="$TEST_ROOT/s3.jsonl"; mk_transcript "$T" 130000 5m "ahoj" "pokracuj"
+run_stop "$(mk_input s3 "$T")"; assert_eq "stop: 5m ttl no wake" 0 "$CODE"
+T="$TEST_ROOT/s4.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
+run_stop "$(mk_input s4 "$T")" env HONZAPOWERS_AUTO_HANDOVER=0 bash
+assert_eq "stop: disabled: exit" 0 "$CODE"
+[ ! -e "$(st ah-last s4)" ] && pass "stop: disabled writes nothing" || fail "stop: disabled writes nothing"
+T="$TEST_ROOT/s5.jsonl"; mk_transcript "$T" 130000 1h "honzapowers:nocni-beh" "pokracuj"
+run_stop "$(mk_input s5 "$T")"; assert_eq "stop: night session: exit" 0 "$CODE"
+[ "$SECS_TAKEN" -lt 2 ] && pass "stop: night returns at once" || fail "stop: night took ${SECS_TAKEN}s"
+T="$TEST_ROOT/s6.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
+run_stop "$(mk_input s6 "$T")" env CLAUDE_CODE_REMOTE=true bash
+assert_eq "stop: cloud returns at once: exit" 0 "$CODE"
+[ "$SECS_TAKEN" -lt 2 ] && [ -f "$(st ah-last s6)" ] && pass "stop: cloud at once, ah-last written" || fail "stop: cloud (${SECS_TAKEN}s)"
+
+echo "stop: wake turns and fired state"
+T="$TEST_ROOT/s7.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "[honzapowers auto-handover] wake text"
+mkdir -p "$SDATA"; echo "123 4" >"$(st ah-last s7)"; echo "1" >"$(st ah-fired s7)"
+run_stop "$(mk_input s7 "$T")"
+assert_eq "stop: local wake text keeps ah-fired: exit" 0 "$CODE"
+[ -f "$(st ah-fired s7)" ] && pass "stop: local wake text keeps ah-fired" || fail "stop: ah-fired deleted"
+assert_eq "stop: wake turn keeps ah-last" "123 4" "$(cat "$(st ah-last s7)")"
+T="$TEST_ROOT/s8.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "<task-notification>done</task-notification>"
+echo "1" >"$(st ah-fired s8)"
+run_stop "$(mk_input s8 "$T")"
+assert_eq "stop: fired blocks second: exit" 0 "$CODE"
+[ "$SECS_TAKEN" -lt 2 ] && pass "stop: fired blocks second at once" || fail "stop: fired took ${SECS_TAKEN}s"
+T="$TEST_ROOT/s9.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
+echo "1" >"$(st ah-fired s9)"
+run_stop "$(mk_input s9 "$T")"
+assert_eq "stop: user prompt clears fired: exit" 2 "$CODE"
+[ "$(cat "$(st ah-fired s9)")" != 1 ] && pass "stop: user prompt clears fired (rewritten)" || fail "stop: ah-fired still old"
+
+echo "stop: superseded sleeper and transcript growth"
+T="$TEST_ROOT/s10.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
+IN="$(mk_input s10 "$T")"
+( env HONZAPOWERS_AUTO_HANDOVER_SECS=4 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c10a" ) &
+sleep 1
+env HONZAPOWERS_AUTO_HANDOVER_SECS=4 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1
+assert_eq "stop: superseded sleeper: second" 2 "$?"
+wait
+assert_eq "stop: superseded sleeper exits 0" 0 "$(cat "$TEST_ROOT/c10a")"
+T="$TEST_ROOT/s11.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
+IN="$(mk_input s11 "$T")"
+( env HONZAPOWERS_AUTO_HANDOVER_SECS=4 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c11" ) &
+sleep 1.5
+printf '{"type":"assistant","message":{"usage":{"input_tokens":1}}}\n' >>"$T"
+wait
+assert_eq "stop: transcript growth cancels" 0 "$(cat "$TEST_ROOT/c11")"
+T="$TEST_ROOT/s12.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
+IN="$(mk_input s12 "$T")"
+( env HONZAPOWERS_AUTO_HANDOVER_SECS=2 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c12" ) &
+sleep 0.3
+printf '{"type":"assistant","message":{"usage":{"input_tokens":1}}}\n' >>"$T"
+wait
+assert_eq "stop: no self-cancel after late transcript write" 2 "$(cat "$TEST_ROOT/c12")"
+
 summary test-auto-handover
