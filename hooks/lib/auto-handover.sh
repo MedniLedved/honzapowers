@@ -59,7 +59,23 @@ ah_eligible() { # <transcript> <state_dir> <key>; cheapest checks first
   tokens="$(last_context_tokens "$1")" || return 1
   case "$tokens" in '' | *[!0-9]*) return 1 ;; esac
   [ "$tokens" -ge "$AH_TOKENS" ] || return 1
-  [ "$(last_cache_ttl "$1")" = 1h ]
+  [ "$(last_cache_ttl "$1")" = 1h ] || return 1
+  ah_handover_done "$1" && return 1
+  return 0
+}
+
+ah_handover_done() { # <transcript>; succeeds when the handover skill ran after the last real user prompt
+  # A session whose handover is written and whose work continued elsewhere needs no
+  # second one. Task notifications, hook feedback and our own wake texts are not prompts.
+  local f="$1" h p
+  [ -f "$f" ] || return 1
+  h="$(grep -n -E '"name":"Skill","input":\{"skill":"honzapowers:handover"|"role":"user","content":"<command-message>[^"]*<command-name>/(honzapowers:)?handover</command-name>' "$f" 2>/dev/null | tail -n 1)"
+  h="${h%%:*}"
+  [ -n "$h" ] || return 1
+  p="$(grep -n '"role":"user","content":"' "$f" 2>/dev/null \
+    | grep -v -F -e '"content":"<task-notification>' -e '"content":"Stop hook feedback' -e "\"content\":\"$AH_MARKER" | tail -n 1)"
+  p="${p%%:*}"
+  [ -z "$p" ] || [ "$h" -ge "$p" ]
 }
 
 ah_handover_text() {

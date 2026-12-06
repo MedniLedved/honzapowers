@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.3 — 2026-12-06
+- **Auto-handover přeskočí session, kde už handover proběhl.** Dřív se po 55 minutách napsal druhý handover i v session, kde jsi handover nechal napsat a pokračoval jinde. Teď není session způsobilá, pokud se skill `handover` (volání nástroje nebo `/handover`) spustil po posledním skutečném promptu; `<task-notification>`, zpětná vazba `Stop hook` a vlastní probuzení za prompt nepočítají. Nový prompt po handoveru session zase způsobilou udělá. Platí pro všechny cesty včetně `check` po naplánovaném probuzení.
+- Policy beze změny.
+
 ## 0.10.2 — 2026-12-06
 - **`nocni-beh` (příprava):** úloha založená přes `create_trigger` nemá připojený repozitář ani plugin, takže nová session z ní může skončit v prázdné složce. Krok 7 to nově uvádí a krok 8 bere neúspěšné zkušební spuštění z tohoto důvodu jako odmítnutí: úloha se vypne a pokračuje se záložními cestami (`create_session` + `persistent_session_id`, nebo ruční úloha na webu). Stav `skončeno` se píše až po selhání všech cest.
 - Policy a hooky beze změny.

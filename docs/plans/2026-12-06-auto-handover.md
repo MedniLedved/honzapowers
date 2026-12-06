@@ -182,3 +182,9 @@ Test po vydání ukázal, že session s jediným promptem a jedním dlouhým tah
 - [x] **Step 2:** `hooks/auto-handover` (cloud větev v `stop`), společné funkce v `hooks/lib/auto-handover.sh` – PASS.
 - [x] **Step 3 (po pre-done):** blokující část je samostatný synchronní hook `stop-cloud` (`timeout` 5); async `stop` blokovat neumí. `stop_hook_active` se nečte, protože hook prostředí vynucující commit by jinak naplánování přeskočil; smyčce brání `ah-pending`.
 - [x] **Step 4:** verze `0.10.1`, `CHANGELOG.md`, `docs/pouziti.md`; `bash tests/run-tests.sh` ⇒ `ALL PASS`.
+
+### Task 8: Přeskočit session s hotovým handoverem (0.10.3)
+Auto-handover psal druhý handover i v session, kde už jeden vznikl a práce pokračovala jinde.
+- [x] **Step 1:** testy `handover:` v `tests/test-auto-handover.sh` (skill po posledním promptu, nový prompt po něm, notifikace/zpětná vazba/probuzení za prompt nepočítají, `/handover`, `check` a `stop`) – FAIL.
+- [x] **Step 2:** `ah_handover_done` v `hooks/lib/auto-handover.sh`, volané z `ah_eligible` – PASS.
+- [x] **Step 3:** verze `0.10.3`, `CHANGELOG.md`, `docs/pouziti.md`; `bash tests/run-tests.sh` ⇒ `ALL PASS`.
