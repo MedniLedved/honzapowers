@@ -7,7 +7,7 @@ Noc připravená ve dne se ráno ukázala jako nespuštěná. Úloha založená 
 Oprava 0.10.2 stála na neověřeném předpokladu, že se plugin do session z nástroje dostane (L13: tvrzení bez důkazu). Zkušební spuštění v přípravě to mělo odhalit, ale záložní cesty ho zakryly a předpoklad se ověřil až v ostré noci.
 
 ## Oprava
-Plán `docs/plans/2026-12-06-nocni-beh-start-v-session.md` (vydání 0.11.0): noc startuje v session uživatele, buzení si zakládá sama, úkoly dělají podagenti.
+Plán `docs/plans/2026-12-06-nocni-beh-start-v-session.md` (vydání 0.10.5): noc startuje v session uživatele, buzení si zakládá sama, úkoly dělají podagenti.
 
 ## Kandidát na poznatek
 Session založená nástrojem nemá pluginy uživatele; noc startuje jen v session uživatele. Třída `project`, podruhé ve stejném projektu (navazuje na retro `2026-12-06-nocni-beh-okno-objednavky-selhani.md`).

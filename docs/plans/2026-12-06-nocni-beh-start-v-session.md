@@ -20,7 +20,7 @@
 - Spouštěcí text má `honzapowers:nocni-beh` na prvním řádku (auto-handover pozná noc podle první zprávy).
 - Buzení: `create_trigger`, každou hodinu, bez `persistent_session_id` (míří do session, která ho zakládá).
 - Podagent: `Agent`, `general-purpose`, v popředí, model z `Model a úsilí`; necommituje ani nepushuje; vrací nejvýš 15 řádků.
-- Verze `0.11.0` v `.claude-plugin/plugin.json` i `.claude-plugin/marketplace.json`.
+- Verze `0.10.5` v `.claude-plugin/plugin.json` i `.claude-plugin/marketplace.json`.
 - Před pushem `bash tests/run-tests.sh` ⇒ `ALL PASS`.
 
 ## Review Focus
@@ -187,7 +187,7 @@ git add skills/nocni-beh/SKILL.md skills/nocni-beh/rano.md tests/test-components
 git commit -m "feat(nocni-beh): pravidla a ráno pro start v session uživatele"
 ```
 
-### Task 4: Dokumentace, retro a verze 0.11.0
+### Task 4: Dokumentace, retro a verze 0.10.5
 
 **Files:**
 - Create: `docs/retro/2026-12-06-nocni-beh-start-selhani.md`
@@ -223,7 +223,7 @@ Expected: FAIL u čtyř nových řádků.
 
 - [x] **Step 5: Verze a changelog**
 
-`0.10.4` → `0.11.0` v obou souborech `.claude-plugin/`. `CHANGELOG.md` nahoru: `## 0.11.0 — 2026-12-06` – co se mění pro uživatele (3 kroky startu, buzení, podagenti, konec štafety a zkušebního spuštění), „Policy a hooky beze změny.“
+`0.10.4` → `0.10.5` v obou souborech `.claude-plugin/`. `CHANGELOG.md` nahoru: `## 0.10.5 — 2026-12-06` – co se mění pro uživatele (3 kroky startu, buzení, podagenti, konec štafety a zkušebního spuštění), „Policy a hooky beze změny.“
 
 - [x] **Step 6: Plné ověření**
 
@@ -235,6 +235,6 @@ Expected: passed.
 - [x] **Step 7: Odškrtni plán, `**Stav provedení:** hotovo`, commit a push**
 ```bash
 git add README.md docs/pouziti.md docs/superpowers/specs/2026-11-28-nocni-beh-design.md docs/retro/2026-12-06-nocni-beh-start-selhani.md CHANGELOG.md .claude-plugin/plugin.json .claude-plugin/marketplace.json tests/test-components.sh docs/plans/2026-12-06-nocni-beh-start-v-session.md
-git commit -m "docs(nocni-beh): návod na start noci, retro, verze 0.11.0"
+git commit -m "docs(nocni-beh): návod na start noci, retro, verze 0.10.5"
 git push -u origin claude/practical-archimedes-vla2k4
 ```

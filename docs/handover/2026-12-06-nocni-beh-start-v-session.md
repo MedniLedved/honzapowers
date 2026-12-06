@@ -3,7 +3,7 @@
 ## 1. Identita a cíl
 Repo `MedniLedved/honzapowers`, větev `claude/practical-archimedes-vla2k4`, koncept PR [MedniLedved/honzapowers#42](https://github.com/MedniLedved/honzapowers/pull/42). Uživatel píše česky, tyká, chce práci po fázích a schválení každé fáze. Cíl: opravit skill `nocni-beh`, aby noc spolehlivě nastartovala. Návod pro uživatele musí být naprosto jasný a jednoduchý. Zopakování neúspěšné noci (v jiném projektu) až po vydání.
 
-Fáze: 1 návrh ✅ · 2 plán a kontrola ✅ · **3 provedení plánu (další)** · 4 vydání 0.11.0 (merge a tag dělá uživatel) · 5 zopakování noci (mimo tento PR).
+Fáze: 1 návrh ✅ · 2 plán a kontrola ✅ · **3 provedení plánu (další)** · 4 vydání 0.10.5 (merge a tag dělá uživatel) · 5 zopakování noci (mimo tento PR).
 
 ## 2. Hotovo
 - **Diagnóza:** noc nenastartovala, protože session založené nástrojem nedostanou pluginy uživatele. Úloha z `create_trigger` měla `enabled_plugins: []` a `FOLDERS_STATE_NONE` (`get_trigger`), session z `create_session` měla repo, ale v úvodním záznamu jen vestavěné pluginy `cc-plugin-*`. Plugin má jen session, kterou otevře uživatel. Důkazy jsou ve spec § 2.
@@ -20,7 +20,7 @@ Fáze: 1 návrh ✅ · 2 plán a kontrola ✅ · **3 provedení plánu (další)
 ## 4. Otevřené body a brány
 - Plán neprovedený: všechny 4 úkoly `- [ ]`.
 - Dvě rizika ověří až první ostrá noc (spec § 8): probuzená session bez pluginu a odmítnuté `create_trigger` v režimu auto.
-- Po provedení: `pre-done` (mění se sdílené rozhraní skillu) a pak vydání podle `docs/vydani.md`. Merge PR a tag `honzapowers--v0.11.0` dělá uživatel (G1).
+- Po provedení: `pre-done` (mění se sdílené rozhraní skillu) a pak vydání podle `docs/vydani.md`. Merge PR a tag `honzapowers--v0.10.5` dělá uživatel (G1).
 - Starý handover `docs/handover/2026-12-06-vydani-0-10-2.md` má otevřený `pre-done` pro 0.10.2. Tahle oprava jeho změnu přepisuje, takže samostatně už není potřeba.
 - V session této opravy běží naplánované probuzení auto-handoveru (`trig_017tJQR6h8psh7GnCLyCtav4`). Po handoveru nic neudělá.
 

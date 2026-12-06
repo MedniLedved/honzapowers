@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0 — 2026-12-06
+## 0.10.5 — 2026-12-06
 - **Noc startuje v session, kterou otevřeš ty.** Session založená nástrojem nedostane tvoje pluginy, proto první noc nenastartovala. Příprava teď vypíše návod o třech krocích (otevři novou session, vyber repozitář a prostředí, vlož spouštěcí text jako první zprávu). Noční session ověří repo a push, sama si založí hodinové buzení a odpoví „Noc běží. Okno můžeš zavřít.“
 - **Každý úkol dělá podagent.** Hlavní session jeho výsledek znovu ověří a commitne; kontext zůstává malý.
 - **Konec štafety a zkušebního spuštění úlohy.** Příprava už nezakládá úlohu ani session, `Štafeta` zmizela z nočního souboru.
