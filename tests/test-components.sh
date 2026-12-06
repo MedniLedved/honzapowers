@@ -239,7 +239,7 @@ done
 # end-of-run conditions, lock push by reason, fire rejection kept, empty initial state, minors, three-hour staleness
 has_all beh.md "A push rejected for another reason (permission, hook) is a rejected action" \
   "never \`Poslední zápis\`" "git fetch --unshallow" "except the foreign-commit check"
-has_all SKILL.md "keeps the context small"
+has_all SKILL.md "the first message of a session" "## Start" "except the wake-up task the start creates" "the subagents (\`beh.md\`) keep the context small" "navod-spusteni.md"
 has_all priprava.md "empty \`Aktivní session\`, \`Poslední zápis\` and \`Poslední probuzení\`" "leave \`ID naplánované úlohy\` empty"
 e="$(sed -n '/^## End of the run/,/^1\./p' "$N/beh.md")"
 printf '%s' "$e" | grep -qF 'a foreign commit' && printf '%s' "$e" | grep -qF 'rejected for another reason' && pass "nocni-beh beh.md: end of run lists every ending" || fail "nocni-beh beh.md: end of run misses an ending"
@@ -266,14 +266,14 @@ has_all beh.md "and end, as before the earliest start" "commit and push the nigh
   "removed only when its task is done" "If \`git fetch --unshallow\` fails" "\`Zablokované po sobě\` is 2" "names a started piece (not „nezačato“)" \
   "or another step sends the run there" "and end (nothing can be recorded"
 has_all sablona.md "<0, 1 nebo 2>" "„nezačato“"
-has_all rano.md "a hand-created task without an ID named in the risks" "interrupted or never started"
+has_all rano.md "interrupted or never started"
 has_all SKILL.md "Count attempts in \`Pokusy o opravu\` in the state, never in memory (see \`beh.md\`)"
 ! grep -qF 'Štafeta při velkém kontextu' "$S" && grep -qF 'hotový úkol nebo úkol „čeká na CI“ ho nuluje' "$S" && grep -qF 'záznam zmizí, až je jeho úkol hotový' "$S" \
   && pass "nocni-beh spec: counters and relay heading in sync" || fail "nocni-beh spec: counters or relay heading lag"
 # re-review minors: rejected push ends with disabling only, stop-loss before recovery, unstarted next step in the loop,
 # re-enable only a running night, new path, no task outside the cloud, hand-created task always first, spec in sync
 has_all beh.md "do only step 6 and end" "do only the foreign-commit check and stash" "\`Další krok\`: the next task, „nezačato“" "skip it when \`ID naplánované úlohy\` is empty"
-has_all rano.md "skip it when \`ID naplánované úlohy\` is empty" "Decisions start with a hand-created task without an ID"
+has_all rano.md "skip it when \`ID naplánované úlohy\` is empty"
 ! grep -qF 'or the risks name a hand-created task without an ID' "$N/rano.md" && pass "nocni-beh rano.md: hand-created task outside the interrupted step" || fail "nocni-beh rano.md: hand-created task only for interrupted nights"
 for w in "jen vypne úlohu" "je-li noční soubor stále „běží“" "novou cestou" "selže-li \`git fetch --unshallow\`" "nebo jiný krok pošle běh na konec" "při prázdném ID se nic nevypíná"; do
   grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
@@ -281,7 +281,7 @@ done
 # light pre-done: empty task ID on every disable, started piece written at task start, decision order, re-enable re-check, spec
 [ "$(grep -cF "skip it when \`ID naplánované úlohy\` is empty" "$N/beh.md")" -ge 3 ] && pass "nocni-beh beh.md: every disable skips an empty ID" || fail "nocni-beh beh.md: a disable without the empty-ID guard"
 has_all beh.md "At the start of a task set \`Další krok\` to that task and its step"
-has_all rano.md "then a scheduled task the night could not disable"
+has_all rano.md "Decisions start with a scheduled task the night could not disable"
 for w in "na začátku obnovy, před kontrolou „čeká na CI“" "Na začátku úkolu se do dalšího kroku zapíše úkol a krok"; do
   grep -qF -- "$w" "$S" && pass "nocni-beh spec: '$w'" || fail "nocni-beh spec: no '$w'"
 done

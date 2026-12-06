@@ -151,7 +151,7 @@ git commit -m "feat(nocni-beh): start v session uživatele, buzení a podagenti 
 - Modify: `skills/nocni-beh/SKILL.md` (Pick the mode, Fixed night rules), `skills/nocni-beh/rano.md` (kroky 2–3)
 - Test: `tests/test-components.sh`
 
-- [ ] **Step 1: Uprav testy (červeně)**
+- [x] **Step 1: Uprav testy (červeně)**
 - odeber z `has_all rano.md`: `a hand-created task without an ID named in the risks`, `Decisions start with a hand-created task without an ID`, `then a scheduled task the night could not disable`;
 - přidej:
 ```bash
@@ -160,26 +160,26 @@ has_all rano.md "Decisions start with a scheduled task the night could not disab
 ```
 Fráze `In the night run, never create a scheduled task` zůstává. Z řádku L233 (`has_all SKILL.md "keeps the context small"`) frázi odeber; nahrazuje ji nová „the subagents (\`beh.md\`) keep the context small“.
 
-- [ ] **Step 2: Ověř červenou**
+- [x] **Step 2: Ověř červenou**
 
 Run: `bash tests/test-components.sh 2>&1 | grep -E '^FAIL' | grep -E 'SKILL.md|rano.md|no relay'`
 Expected: FAIL u nových frází.
 
-- [ ] **Step 3: Uprav `SKILL.md`**
+- [x] **Step 3: Uprav `SKILL.md`**
 - Pick the mode, bod 1 (fráze `the first message of a session` doslova malým písmenem): „A start text that is the first message of a session names `honzapowers:nocni-beh` as a night start and a night file whose state is `běží` → **run**, section `## Start`; a wake-up text naming this skill and a running night file → **run**, from `## Wake-up`.“ Odkaz na `${CLAUDE_SKILL_DIR}/beh.md` zachovej.
 - Bod 4 (příprava): doplň `${CLAUDE_SKILL_DIR}/navod-spusteni.md` jako šablonu návodu.
 - Fixed night rules: „the relay (`beh.md`) keeps the context small; without relay just continue“ → „the subagents (`beh.md`) keep the context small; just continue“; „In the night run, never create a scheduled task. Only fire the one from the preparation (`fire_trigger`) and disable it at the end.“ → „In the night run, never create a scheduled task except the wake-up task the start creates (`beh.md`); disable it at the end.“
 
-- [ ] **Step 4: Uprav `rano.md`**
+- [x] **Step 4: Uprav `rano.md`**
 
 Krok 3: „Decisions start with a hand-created task without an ID named in the risks (disable it by hand), then a scheduled task the night could not disable, then…“ → „Decisions start with a scheduled task the night could not disable, then tasks marked `čeká na CI`…“.
 
-- [ ] **Step 5: Ověř zelenou celé sady komponent**
+- [x] **Step 5: Ověř zelenou celé sady komponent**
 
 Run: `bash tests/test-components.sh 2>&1 | grep -E '^FAIL'`
 Expected: prázdný výstup kromě testů dokumentace (Task 4).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 ```bash
 git add skills/nocni-beh/SKILL.md skills/nocni-beh/rano.md tests/test-components.sh docs/plans/2026-12-06-nocni-beh-start-v-session.md
 git commit -m "feat(nocni-beh): pravidla a ráno pro start v session uživatele"
