@@ -1,6 +1,6 @@
 # Spec: automatický handover před vypršením cache
 
-**Stav:** návrh 2026-12-06 (čeká na schválení) · **Zdroj:** konverzace 2026-12-05/06 (zvolena varianta C, handover i nad 200k) · **Cílová verze:** 0.10.0 (mění výchozí policy, ručně vydaná)
+**Stav:** návrh 2026-12-06 (čeká na schválení); kontrola 2026-12-06: 9 nálezů, opraveno 8, otázky 1, zamítnuto 0. · **Zdroj:** konverzace 2026-12-05/06 (zvolena varianta C, handover i nad 200k) · **Cílová verze:** 0.10.0 (mění výchozí policy, ručně vydaná)
 
 ## 1. Záměr a proč
 Když uživatel od počítače odejde a vrátí se po vypršení prompt cache, další požadavek zapíše celý kontext znovu. Na předplatném s TTL 1 h to stojí 2× cenu vstupu za každý token kontextu, u 200k kontextu na Opus 5.5 asi 1,60 $ (nebo odpovídající část limitu). Dnes plugin handover jen **navrhne**, a to až po návratu (hook `session-start` při `resume`), kdy je zápis už zaplacený.
@@ -40,7 +40,7 @@ Nově plugin sám spustí handover zhruba v 55. minutě nečinnosti, dokud je ca
 C = kontext v MTok, Opus 5.5.
 - Návrat po vypršení bez handoveru: R = 8 $ · C (2× vstup).
 - Automatický handover: ~6 požadavků čte C za 0,2 $/MTok, ~3k výstupu, ~10k nového vstupu: H ≈ 1,2 $ · C + 0,14 $.
-- Vyplatí se, když q · R > H, kde q je pravděpodobnost, že by uživatel pokračoval ve staré session. Hranice: q = 0,8 → 27k, q = 0,5 → 50k, q = 0,3 → 117k.
+- Vyplatí se, když q · R > H, kde q je pravděpodobnost, že by se uživatel bez automatiky vrátil po vypršení cache (nad 60 min) a pokračoval ve staré session. Kdo se vrátí mezi 55. a 115. minutou, pokračuje díky handoveru levně; kdo se vrátí později a přesto pokračuje ve staré session, zaplatí R i H. Hranice: q = 0,8 → 27k, q = 0,5 → 50k, q = 0,3 → 117k.
 - **Práh 80k** (odpovídá q ≈ 0,4). Konfigurovatelný proměnnou prostředí.
 - Idle compaction stojí řádově stejně (čtení C, souhrn, jeho nový zápis), ale jen ≥ 200k lokálně a nevznikne soubor v repu. Při souběhu nad 200k lokálně proběhne compaction asi v 115. minutě navíc (~0,2 $). Přijato.
 
@@ -56,16 +56,16 @@ Registrace v `hooks/hooks.json`: událost `Stop`, `"asyncRewake": true`, timeout
 Při každém `Stop`:
 1. Vypnuto (`HONZAPOWERS_AUTO_HANDOVER=0`) → konec.
 2. Vstup hooku `Stop` má `session_id` a `transcript_path` (společná pole všech hooků). Klíč session a stavový adresář `CLAUDE_PLUGIN_DATA` jako v `user-prompt-submit`.
-   Noční běh: když v `docs/handover/` existuje noční soubor ve stavu `běží`, konec (rozhodnutí stavitele; budicí text má tutéž kontrolu jako pojistku).
+   Noční běh: když v `docs/handover/` existuje noční soubor ve stavu `běží` s poslední aktivitou do 3 h (definice „poslední aktivity“ a přerušené noci podle `skills/nocni-beh/SKILL.md`), konec. Přerušená noc (aktivita starší než 3 h) automatiku nepotlačí (rozhodnutí stavitele; budicí text má tutéž kontrolu jako pojistku).
 3. Existuje `ah-fired-<key>` (handover v této pauze už proběhl) → konec. Tím odpadá smyčka: `Stop` po handoverovém tahu nic nespustí.
-   Pojistka nezávislá na tom, zda probuzení spouští `UserPromptSubmit`: když poslední zpráva v přepisu obsahuje značku budicího textu, nic nespouštět.
+   Pojistka proti smyčce nezávislá na tom, zda probuzení spouští `UserPromptSubmit`: `user-prompt-submit` maže `ah-fired` jen u promptu **bez** značky budicího textu (krok níže), takže ani probuzení samo pojistku nezruší.
 4. Kontext z existující funkce `last_context_tokens` (`hooks/lib/usage.sh`) < práh (`HONZAPOWERS_AUTO_HANDOVER_TOKENS`, výchozí 80000) → konec.
 5. TTL z posledního záznamu s `cache_creation`: `ephemeral_1h_input_tokens > 0` → 1 h; `ephemeral_5m > 0` → 5 min; nic → neznámé. Jen 1 h pokračuje (nová funkce v `hooks/lib/usage.sh`).
 6. Zapíše `ah-arm-<key>` = jedinečný token (čas + PID) a velikost přepisu.
-7. Čeká po minutách do `HONZAPOWERS_AUTO_HANDOVER_MIN` (výchozí 55). Každou minutu: token v `ah-arm` už není jeho → konec (novější odpočet ho nahradil; žije tak nejvýš jeden). Přepis se zvětšil → konec (aktivita). Velikost přepisu je záměrně hrubé měřítko: dokončený úkol na pozadí ji zvětší a zruší odpočet, ale jeho tah skončí dalším `Stop`, který odpočet založí znovu.
+7. Čeká po minutách do `HONZAPOWERS_AUTO_HANDOVER_MIN` (výchozí 55). Každou minutu: token v `ah-arm` už není jeho → konec (novější odpočet ho nahradil; žije tak nejvýš jeden). V přepisu přibyl řádek `"type":"user"` nebo `"type":"assistant"` (čte se jen přírůstek od uloženého offsetu) → konec (aktivita). Jiné zápisy Claude Code během nečinnosti (titulek, snapshot, výstup hooků) odpočet nezruší. Tento přírůstek přepisu je záměrně hrubé měřítko: dokončený úkol na pozadí ji zvětší a zruší odpočet, ale jeho tah skončí dalším `Stop`, který odpočet založí znovu.
 8. Po uplynutí: zapíše `ah-fired-<key>`, vypíše budicí text na stderr, exit 2.
 
-`user-prompt-submit` při každém promptu smaže `ah-fired-<key>` (nová aktivita = nová pauza). Bez jq, bez sítě, chyby končí tiše (jako ostatní hooky).
+`user-prompt-submit` smaže `ah-fired-<key>` u každého promptu, který neobsahuje značku budicího textu (nová aktivita = nová pauza). Mazání stojí hned po výpočtu klíče a stavového adresáře, před čtením tokenů a před všemi brzkými `exit 0`, které na tokenech závisí; nepřidává čtení přepisu (timeout hooku 5 s). Bez jq, bez sítě, chyby končí tiše (jako ostatní hooky).
 
 ### 6.2 Budicí text (anglicky, AI-facing)
 Říká: cache vyprší asi za 5 minut a uživatel je pryč; pokud jde o noční běh `nocni-beh`, skonči jedním řádkem bez akce; jinak spusť skill `honzapowers:handover` v automatickém režimu; nic neplánuj; skonči jedním řádkem česky s cestou k souboru.
@@ -74,14 +74,16 @@ Při každém `Stop`:
 - `description`: doplnit spouštěč „or when the honzapowers auto-handover wake-up text asks for it“.
 - Nová sekce „Auto mode“:
   - Žádné otázky, žádný `pre-done`. Změněný kód od posledního `pre-done` zapsat jako **rozpracovaný, pre-done čeká**, nikdy jako hotový.
-  - Cloud: commit a push jen souboru handoveru podle § 4 (už dnes bez ptaní).
+  - Cloud: commit a push jen souboru handoveru podle § 4 (už dnes bez ptaní), ale jen na pracovní nebo session-přidělenou větev. Na `main`, sdílené nebo cizí větvi (G1) soubor jen zapsat, necommitovat; v posledním řádku „push čeká na souhlas“.
+  - Ostatní ochrany sekce 0 a 1 skillu platí beze změny.
   - Lokálně: soubor jen zapsat, necommitovat. Otázku „Commitnout handover?“ zapsat do posledního řádku pro uživatele.
   - Na začátek souboru: „Automatický handover v nečinnosti (55. min)“.
   - Poslední řádek uživateli: `Automatický handover před vypršením cache: <cesta>. Pokračuj novou session s předávací větou z oddílu Další krok.`
 
 ### 6.4 Policy a návodné skilly
-- **L10** (rozpočet 3 200 znaků, dnes 2 584): po pauze nad ~1 h navrhnout handover a novou session; při práci jen návrh na smysluplném místě, pre-done první; výjimka: budicí text auto-handoveru ho spustí bez ptaní.
-- **S5**: „never start it unasked“ doplnit „except the auto-handover wake-up“.
+Rozpočet 3 200 znaků, dnes 2 584; obě změny dohromady přidají asi 150. Cílové znění (test hledá fráze `auto-handover wake-up` v L10 i S5):
+- **L10:** `L10 After a break over ~1 h (cache expired), propose a handover and a fresh session. While the user works, a handover is only a proposal at a sensible point; pre-done comes first if code changed. Exception: the auto-handover wake-up runs it unasked (handover auto mode).`
+- **S5:** `S5 Before a Superpowers plan's progress log is deleted, copy its decisions and open items into the handover; propose it (pre-done first), never start it unasked except on the auto-handover wake-up.`
 - `skills/skilly-kdy-ktery`: stejná výjimka u `handover`.
 - `skills/nocni-beh/SKILL.md`: budicí text auto-handoveru v běhu ukončit bez akce.
 - `docs/pouziti.md`, `README.md`: česky popsat chování a proměnné `HONZAPOWERS_AUTO_HANDOVER`, `_TOKENS`, `_MIN`.
@@ -90,10 +92,10 @@ Při každém `Stop`:
 - Kontejner přežije 56 min nečinnosti → nic navíc.
 - Nepřežije → samostatný krátký návrh omezené varianty B (jedno probuzení `send_later` na pauzu, jen ≥ 80k, probuzení si ověří aktuálnost a jinak skončí jedním řádkem) předložený uživateli před plánem. Do té doby se cloud chová jako dnes plus odpočet, který může zaniknout.
 
-Plán pokryje jen část A (lokální i cloud odpočet, policy, skilly, testy). Omezená varianta B v cloudu není součástí plánu; pokud ji spike vyžádá, přijde jako samostatný návrh.
+Plán se píše až po spiku 7.1; když spike neprojde, plán se nepíše a návrh se vrací uživateli. Plán pokryje jen část A (lokální i cloud odpočet, policy, skilly, testy). Omezená varianta B v cloudu není součástí plánu; pokud ji spike vyžádá, přijde jako samostatný návrh.
 
 ## 7. Spike (před plánem, zahodí se)
-1. **Lokální `asyncRewake`:** v tomto kontejneru s claude CLI v `tmux` a testovacím hookem s krátkým odpočtem ověřit, (a) zda dlouhý `asyncRewake` hook ruší timeout hooku a jak ho nastavit, (b) že exit 2 probudí nečinnou session a text dojde Claudovi, (c) co se stane s odpočtem, když uživatel mezitím napíše, (d) zda probuzení spouští `UserPromptSubmit` a `Stop`. Uživatel nic nespouští.
+1. **Lokální `asyncRewake`:** nejdřív ověřit, že je v kontejneru `claude` a je přihlášený (`claude --version`, krátký neinteraktivní dotaz). Když ne, body (a) až (e) označit jako neověřené, uživateli nic nespouštět a navrhnout mu postup (zdokumentovaný model a testy odpočtu s falešným hookem). Pak v tomto kontejneru s claude CLI v `tmux` a testovacím hookem s krátkým odpočtem ověřit, (a) zda dlouhý `asyncRewake` hook ruší timeout hooku a jak ho nastavit, (b) že exit 2 probudí nečinnou session a text dojde Claudovi, (c) co se stane s odpočtem, když uživatel mezitím napíše, (d) zda probuzení spouští `UserPromptSubmit` a `Stop`, (e) že `run-hook.cmd` předá exit 2 a stderr beze změny a co Claude Code zapisuje do přepisu za 2 min nečinnosti po `Stop`. Uživatel nic nespouští.
    Když `asyncRewake` hook timeout neobejde (55 min nevydrží), návrh se mění: probudit nečinnou session lokálně umí jen `ScheduleWakeup`/`CronCreate` z modelu, tedy varianta B i lokálně. Pak se vrátím k uživateli s upraveným návrhem.
 2. **Přežití cloud kontejneru:** v této session pustit na pozadí proces, který každou minutu zapisuje čas do souboru, a přes `send_later` se probudit za 60 min; podle souboru zjistit, zda kontejner (a proces) běžel celou dobu.
 
