@@ -116,6 +116,14 @@ Názvy stavových souborů, přesné znění budicího textu a nových vět poli
 - 7.2 Cloud kontejner nečinné session zastavil asi 5 min po konci tahu (minutový zápis skončil v 11:08, tah skončil 11:03); procesy zanikly, soubory v `/tmp` přežily. `send_later` session po 62 min probudil. Cloud session poznáme podle `CLAUDE_CODE_REMOTE=true`.
 - Důsledek: lokálně varianta A; v cloudu A nefunguje, potřebná je omezená varianta B (§ 6.5).
 
+### Ověření po vydání (2026-12-06, cloud)
+- **0.10.0, session „Test HP v10“ (jeden prompt, jeden dlouhý tah, kontext ~93k → ~127k):** handover nevznikl. `UserPromptSubmit` měří kontext před promptem, takže naplánování nikdy nepřišlo. Oprava 0.10.1: naplánování z hooku `Stop`.
+- **0.10.1, session „Test HP v10.1 Audit aplikace fáze 3“:** celý řetěz prošel. 16:11:54 zpětná vazba synchronního `Stop` hooku (`stop-cloud`), 16:11:57 jediné `send_later`, 17:07:57 probuzení (~56 min po tahu, cache ještě platná), `check` vypsal budicí text, skill `handover` načetl `auto.md`, soubor s prvním řádkem `Automatický handover v nečinnosti`, commit a push na `dev` (při odmítnutém pushi merge bez rebase), žádné další probuzení.
+- **0.10.1 → 0.10.2:** `asyncRewake` hook `Stop` blokovat neumí; blok běží v samostatném synchronním hooku `stop-cloud` (`timeout` 5). Doloženo přepisem.
+- **Zjištění:** push proběhl na `dev`, což nemusí být větev přidělená session. Pravidlo Auto mode (jen pracovní nebo přidělená větev) se u ní nevynutilo; posoudit podle projektu.
+- **0.10.3:** přeskočení session s hotovým handoverem je pokryto testy; ostrý test běží, výsledek doplnit.
+- **Neověřeno naživo:** lokální cesta (`asyncRewake`, výjezd kódem 2 po plných 55 minutách; spike jen 700 s), přeplánování při práci uživatele (`check` → `Not due yet`), noční běh, `check` po ručním handoveru.
+
 ## 11. Upřesnění při plánování (2026-12-06, schválená varianta B pro cloud)
 - **Cloudové probuzení nenese značku v promptu:** `send_later` přijde jako `<task-notification>` typu `queued-remote-notifications` a text se čte nástrojem (doloženo přepisem této session). Proto se pojistky neopírají o `UserPromptSubmit`:
   - Aktivitu zapisuje hook `Stop` (`ah-last` = čas a počet řádků přepisu) po každém tahu, **kromě** tahu probuzení (poslední textová zpráva uživatele začíná `<task-notification>` a obsahuje značku nebo `queued-remote-notifications`).

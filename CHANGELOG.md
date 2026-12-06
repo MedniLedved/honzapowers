@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.4 — 2026-12-06
+- **`handover` vypisuje předávací větu do bloku s tlačítkem Kopírovat.** Skill dřív větu jen zapsal do souboru (oddíl 5) a v poslední zprávě mohl odkázat jen na soubor, takže věta v chatu chyběla. Teď se v poslední zprávě po řádku s cestou vypíše sama v bloku kódu (`closing.md`), a to i při automatickém handoveru (`auto.md` a budicí text).
+- Policy beze změny.
+
 ## 0.10.3 — 2026-12-06
 - **Auto-handover přeskočí session, kde už handover proběhl.** Dřív se po 55 minutách napsal druhý handover i v session, kde jsi handover nechal napsat a pokračoval jinde. Teď není session způsobilá, pokud se skill `handover` (volání nástroje nebo `/handover`) spustil po posledním skutečném promptu; `<task-notification>`, zpětná vazba `Stop hook` a vlastní probuzení za prompt nepočítají. Nový prompt po handoveru session zase způsobilou udělá. Platí pro všechny cesty včetně `check` po naplánovaném probuzení.
 - Policy beze změny.

@@ -17,3 +17,8 @@ round. Keep this order:
   written, make one fix. Rewrite the handover only if an open item or the next
   step changed. What is not fixed quickly goes in as an open item; never start
   another round.
+
+## Final message
+End the final message with the ready sentence from SKILL.md § 3.5, alone in a
+fenced code block (the app shows a copy button), after the path, branch and
+commit line. Never only a pointer to the file ("see section 5").
