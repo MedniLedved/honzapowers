@@ -23,6 +23,7 @@ The path in the start or wake-up text is the authority, not "the newest handover
 - The preparation's approval replaces the user's yes. Anything not in it is a gate.
 - **Never wait for an answer.** Write the question with a default proposal; a task that depends on it is blocked. "The user wanted as much done as possible" never justifies deciding a question that belongs to the user.
 - Proposals that would wait for the user (restart or `/clear`, a handover, the `handover` skill, the `session-start` hook note) are only recorded as questions; then continue. The `user-prompt-submit` context-threshold note needs nothing at night: the relay (`beh.md`) keeps the context small; without relay just continue. No handover file.
+- An auto-handover wake-up text: reply one line, do nothing.
 - A rejected action is a gate (permission, hook, server): never work around it. A push rejected for another reason than non-fast-forward ends the run (`beh.md`; a transport failure is retried first); a non-fast-forward rejection ends only this session; any other rejected action is recorded and stops only what needs it.
 - G1 (new credential, destructive operation, production, push to a shared or default branch other than the output branch) stops only that task and the tasks that depend on it. Dependent tasks stay blocked even "locally" or "with mocks". Other tasks continue.
 - After two failed fixes of the same error, write a question and take the next task. Count attempts in `Pokusy o opravu` in the state, never in memory (see `beh.md`).

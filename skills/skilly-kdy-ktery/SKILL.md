@@ -23,7 +23,7 @@ When unsure about the class, pick the higher one.
 - **`pre-done`:** for architectural work and for a change that deletes or overwrites data or changes a shared interface. For other changes only on request or when the project requires it. It comes before a handover if code changed. Also before an irreversible step (a production release or a migration run against production) if the diff since the last `pre-done` contains such a change, even when the plan marks the step as no code.
 - **`superpowers:requesting-code-review`:** `pre-done` replaces it; never run both on the same diff, including when another Superpowers skill asks for it.
 - **`retro`:** when the session was slow, expensive or went in circles, when a review or the user caught a defect the tests missed, or on request. Always before a handover that mentions it.
-- **`handover`:** end of the session, before `/clear`, with a large context or after a break of over an hour. **Never start it yourself**: propose it in one sentence ("`pre-done` and then a handover" if code changed) and wait for an explicit "yes". Commit and push the handover only after another yes.
+- **`handover`:** end of the session, before `/clear`, with a large context or after a break of over an hour. **Never start it yourself** (except the auto-handover wake-up, see the handover skill's Auto mode): propose it in one sentence ("`pre-done` and then a handover" if code changed) and wait for an explicit "yes". Commit and push the handover only after another yes.
 - **`nocni-beh`:** only when the user wants work to run unattended overnight; in the run, the preparation's approval replaces the user's yes, and `handover` is not proposed: the night file is the handover.
 
 ## 4. Error or unexpected result

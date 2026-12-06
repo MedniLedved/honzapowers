@@ -154,11 +154,11 @@ Cílové znění (doslova):
 - skilly-kdy-ktery: k `**Never start it yourself**` doplnit `(except the auto-handover wake-up, see the handover skill's Auto mode)`.
 - nocni-beh: nový bod `- A [honzapowers auto-handover] wake-up text during a run: reply one line and do nothing (the hook skips night sessions; this is the fallback).`
 
-- [ ] **Step 1: Testy v `tests/test-components.sh`:** `grep -q '^L10 .*auto-handover wake-up'`, `grep -q '^S5 .*auto-handover wake-up'`, handover SKILL obsahuje `## Auto mode` a description `auto-handover`, nocni-beh obsahuje `auto-handover`, `hooks/hooks.json` obsahuje `asyncRewake` a `3600`; rozpočet policy (existující test) dál projde.
-- [ ] **Step 2:** Spustit → FAIL.
-- [ ] **Step 3:** Upravit soubory podle znění výše.
-- [ ] **Step 4:** `bash tests/run-tests.sh` → `ALL PASS`; `wc -c policy/policy.md` ≤ 3200.
-- [ ] **Step 5:** Commit `feat(policy): L10/S5 a skill handover – automatický režim`.
+- [x] **Step 1: Testy v `tests/test-components.sh`:** `grep -q '^L10 .*auto-handover wake-up'`, `grep -q '^S5 .*auto-handover wake-up'`, handover SKILL obsahuje `## Auto mode` a description `auto-handover`, nocni-beh obsahuje `auto-handover`, `hooks/hooks.json` obsahuje `asyncRewake` a `3600`; rozpočet policy (existující test) dál projde.
+- [x] **Step 2:** Spustit → FAIL.
+- [x] **Step 3:** Upravit soubory podle znění výše.
+- [x] **Step 4:** `bash tests/run-tests.sh` → `ALL PASS`; `wc -c policy/policy.md` ≤ 3200.
+- [x] **Step 5:** Commit `feat(policy): L10/S5 a skill handover – automatický režim`.
 
 ### Task 5: Dokumentace, verze, vydání do PR
 

@@ -1,6 +1,6 @@
 ---
 name: handover
-description: Use when the user explicitly asks for a handover (or says they are stopping for a fresh session), or said yes to a proposed one, to write a dated handover file with a short retro. Never start it on your own; elsewhere only propose it in one sentence and wait.
+description: Use when the user asks for a handover (or is stopping for a fresh session), said yes to a proposed one, or a [honzapowers auto-handover] wake-up text asks for it. Writes a dated handover file with a short retro. Otherwise only propose it, in one sentence.
 ---
 
 # Handover
@@ -9,10 +9,9 @@ Write one handover file that lets a fresh session continue without this
 session's context. Link, do not copy. At most about 700 words.
 
 ## 0. Pre-done and closing order
-- If the handover will call work done and the code changed since the last
-  `pre-done` in this session (or none ran), stop: say so in one sentence,
-  propose `pre-done` first, and continue only after its result or the
-  user's explicit yes.
+- If the handover will call work done and code changed since the last
+  `pre-done` (or none ran), stop: propose `pre-done` first, continue only
+  after its result or the user's explicit yes.
 - Unfinished work needs no `pre-done`: record it as unfinished, never as done.
 - Read `${CLAUDE_SKILL_DIR}/closing.md` first: it keeps the end of a session from looping.
 
@@ -22,7 +21,7 @@ session's context. Link, do not copy. At most about 700 words.
 - Otherwise: `docs/handover/YYYY-MM-DD-<topic>.md` (today's date). Create `docs/handover/` if needed.
 - Never create a project `CLAUDE.md` (it would shadow `AGENTS.md`).
 - Write in the language the project uses for its docs.
-- Create the file with the Write tool, not a shell heredoc (the shell may be read-only).
+- Create the file with the Write tool, not a shell heredoc.
 
 ## 2. Measure the session (the short retro)
 Run once and use only its output; do not read the transcript yourself:
@@ -49,3 +48,6 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/session-metrics" --session "${CLAUDE_SES
 - In a cloud session the container is lost when the session ends, and the environment's stop hook asks for a commit after every turn: commit and push the handover file alone, without asking, to the task's working branch or the session-assigned branch. Then report the path, branch and commit in one line and offer to revert it. A push to `main`, a shared branch or another person's branch stays a gate (G1): ask first.
 - Locally, do not commit on your own, even if project rules allow it. Report the path in one line and ask once: "Commit the handover?" Commit only after an explicit yes.
 - Then propose a fresh session (or `/clear`).
+
+## Auto mode
+Only on a `[honzapowers auto-handover]` wake-up text: Read `${CLAUDE_SKILL_DIR}/auto.md` and follow it; it overrides § 0 and § 4.
