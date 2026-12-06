@@ -2,6 +2,7 @@
 
 ## 0.10.4 — 2026-12-06
 - **`handover` vypisuje předávací větu do bloku s tlačítkem Kopírovat.** Skill dřív větu jen zapsal do souboru (oddíl 5) a v poslední zprávě mohl odkázat jen na soubor, takže věta v chatu chyběla. Teď se v poslední zprávě po řádku s cestou vypíše sama v bloku kódu (`closing.md`), a to i při automatickém handoveru (`auto.md` a budicí text).
+- **Automatický handover po probuzení už neodpovídá jen „ok“.** Když `check` zjistí, že není co dělat (handover už proběhl, malý kontext, vypnuto), nebo že se v session mezitím pracovalo, model napíše jednu srozumitelnou českou větu, co se stalo, místo holého „ok“.
 - Policy beze změny.
 
 ## 0.10.3 — 2026-12-06
