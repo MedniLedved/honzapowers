@@ -1,6 +1,6 @@
 ---
 name: handover
-description: Use when the user asks for a handover (or is stopping for a fresh session), said yes to a proposed one, or a [honzapowers auto-handover] wake-up text asks for it. Writes a dated handover file with a short retro. Otherwise only propose it, in one sentence.
+description: Use when the user asks for a handover (or is stopping for a fresh session), said yes to a proposed one, or a [honzapowers auto-handover] wake-up text asks for it. Writes a dated handover file. Otherwise only propose it, in one sentence.
 ---
 
 # Handover
