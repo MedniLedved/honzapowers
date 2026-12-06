@@ -1,5 +1,7 @@
 # Spec: skill `nocni-beh`
 
+**Nahrazeno částečně:** spouštění noci (§ 6.1 kroky 7–8) a štafetu (§ 6.2) nahrazuje `docs/superpowers/specs/2026-12-06-nocni-beh-start-v-session-design.md`.
+
 **Stav:** schváleno 2026-11-28; změna 2026-11-29 (štafeta ve v1) schválena 2026-11-29 · **Zdroj:** `docs/handover/2026-11-28-nocni-beh-navrh.md` (sekce 3) a `docs/handover/2026-11-29-nocni-beh-stafeta.md` (sekce 3, rozhodnutí schválená uživatelem) · **Cílová verze:** 0.9.0
 
 ## 1. Záměr a proč

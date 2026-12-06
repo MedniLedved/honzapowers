@@ -8,7 +8,7 @@ Noční soubor je zároveň handover. Pravidla noci se v noci nemění; přepisu
 - **Model a úsilí:** <model>, <úsilí>
 - **Konec nejpozději:** <RRRR-MM-DD HH:MM, časové pásmo>
 - **Začátek nejdříve:** <RRRR-MM-DD HH:MM, časové pásmo, nebo „hned“>
-- **ID naplánované úlohy:** <trig_…> · **Štafeta:** ano / ne
+- **ID naplánované úlohy:** <trig_…, doplní noční session při startu>
 - **Notifikace na telefon:** ano / ne
 
 ### Fronta úkolů
@@ -27,7 +27,7 @@ Příkazy projektu, které musí být zelené, než je úkol hotový (zadá př�
 ### Souhlasy
 - push na výstupní větev: ano / ne
 - draft PR: ano / ne
-- plánovaná úloha: ano / ne
+- plánovaná úloha (hodinové buzení noční session): ano / ne
 - rozsah: jen fronta výše
 
 **Zakázané:** <co v noci nesmí proběhnout>

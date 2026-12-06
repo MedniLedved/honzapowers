@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.5 — 2026-12-06
+- **Noc startuje v session, kterou otevřeš ty.** Session založená nástrojem nedostane tvoje pluginy, proto první noc nenastartovala. Příprava teď vypíše návod o třech krocích (otevři novou session, vyber repozitář a prostředí, vlož spouštěcí text jako první zprávu). Noční session ověří repo a push, sama si založí hodinové buzení a odpoví „Noc běží. Okno můžeš zavřít.“
+- **Každý úkol dělá podagent.** Hlavní session jeho výsledek znovu ověří a commitne; kontext zůstává malý.
+- **Konec štafety a zkušebního spuštění úlohy.** Příprava už nezakládá úlohu ani session, `Štafeta` zmizela z nočního souboru.
+- Policy a hooky beze změny.
+
 ## 0.10.4 — 2026-12-06
 - **`handover` vypisuje předávací větu do bloku s tlačítkem Kopírovat.** Skill dřív větu jen zapsal do souboru (oddíl 5) a v poslední zprávě mohl odkázat jen na soubor, takže věta v chatu chyběla. Teď se v poslední zprávě po řádku s cestou vypíše sama v bloku kódu (`closing.md`), a to i při automatickém handoveru (`auto.md` a budicí text).
 - **Automatický handover po probuzení už neodpovídá jen „ok“.** Když `check` zjistí, že není co dělat (handover už proběhl, malý kontext, vypnuto), nebo že se v session mezitím pracovalo, model napíše jednu srozumitelnou českou větu, co se stalo, místo holého „ok“.
