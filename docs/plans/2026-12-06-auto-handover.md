@@ -167,8 +167,8 @@ Cílové znění (doslova):
 
 - [x] **Step 1:** Doplnit dokumentaci česky a verzi `0.10.0`.
 - [x] **Step 2:** `bash tests/run-tests.sh` → `ALL PASS`; `claude plugin validate --strict .` → bez chyb.
-- [ ] **Step 3:** `pre-done` (architektonická změna a sdílené rozhraní hooků, podle skilly-kdy-ktery) a oprava nálezů.
-- [ ] **Step 4:** Commit `release: 0.10.0 – automatický handover před vypršením cache`, push, draft PR. Merge a tag jsou brána uživatele (`docs/vydani.md`).
+- [x] **Step 3:** `pre-done` (architektonická změna a sdílené rozhraní hooků, podle skilly-kdy-ktery) a oprava nálezů.
+- [x] **Step 4:** Commit `release: 0.10.0 – automatický handover před vypršením cache`, push, draft PR. Merge a tag jsou brána uživatele (`docs/vydani.md`).
 
 ### Task 6: Ověření po vydání (uživatel nic nespouští)
 
