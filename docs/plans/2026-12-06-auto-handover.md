@@ -52,15 +52,15 @@
 Budicí text (doslova):
 `[honzapowers auto-handover] The prompt cache expires in about 5 minutes and the user has been away for <AH_MIN> minutes. Unless this session is a nocni-beh night run (then reply one line and do nothing), run the honzapowers:handover skill now in auto mode: ask nothing, run no pre-done (record code changed since the last pre-done as unfinished, pre-done pending), schedule nothing. End with one Czech line naming the handover file.`
 
-- [ ] **Step 1: Testy sekce `lib`** v `tests/test-auto-handover.sh` (vzor hlavičky `tests/test-user-prompt-submit.sh`; přepisy generuje funkce `mk_transcript <path> <tokens> <ttl:1h|5m|none> <first-prompt> <last-prompt>` přímo v testu). Asserty:
+- [x] **Step 1: Testy sekce `lib`** v `tests/test-auto-handover.sh` (vzor hlavičky `tests/test-user-prompt-submit.sh`; přepisy generuje funkce `mk_transcript <path> <tokens> <ttl:1h|5m|none> <first-prompt> <last-prompt>` přímo v testu). Asserty:
   - `ttl: 1h` → `1h`; `ttl: 5m` → `5m`; `ttl: none` → prázdné; `ttl: newest nonzero wins` (poslední záznam čisté čtení 0/0, předchozí 1h) → `1h`.
   - `kind: user` pro `"content":"ahoj"`; `kind: wake` pro `"content":"<task-notification>…[honzapowers auto-handover]…"`, pro prostý text začínající `[honzapowers auto-handover]` i pro `…queued-remote-notifications…`; `kind: other` pro jiný `<task-notification>`; tool_result (`"content":[{…`) se přeskočí.
   - `night: yes` když první prompt obsahuje `honzapowers:nocni-beh`, `night: no` když je jen v pozdějším; `night: cached` (po prvním volání se `ah-night-<key>` použije i po smazání přepisu).
   - `eligible: 130k 1h` ano; `119k` ne; `5m` ne; `HONZAPOWERS_AUTO_HANDOVER=0` ne.
-- [ ] **Step 2:** `bash tests/test-auto-handover.sh` → FAIL (funkce neexistují).
-- [ ] **Step 3:** Implementovat funkce výše (regex jako `usage_input_sum`, bez subshellů v cyklech).
-- [ ] **Step 4:** `bash tests/test-auto-handover.sh` → všechny `lib` PASS.
-- [ ] **Step 5:** Commit `feat(hooks): knihovna auto-handoveru (TTL, druh zprávy, noc)`.
+- [x] **Step 2:** `bash tests/test-auto-handover.sh` → FAIL (funkce neexistují).
+- [x] **Step 3:** Implementovat funkce výše (regex jako `usage_input_sum`, bez subshellů v cyklech).
+- [x] **Step 4:** `bash tests/test-auto-handover.sh` → všechny `lib` PASS.
+- [x] **Step 5:** Commit `feat(hooks): knihovna auto-handoveru (TTL, druh zprávy, noc)`.
 
 ### Task 2: Režim `stop` – aktivita a lokální odpočet
 

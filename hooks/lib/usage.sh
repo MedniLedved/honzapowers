@@ -48,3 +48,19 @@ file_size_tokens() { # $1 = transcript path; rough fallback: bytes / 6
   case "$n" in '' | *[!0-9]*) return 1 ;; esac
   printf '%s' "$((n / 6))"
 }
+
+last_cache_ttl() { # $1 = transcript path; prints 1h, 5m or nothing
+  # Newest "cache_creation":{5m,1h} record with a non-zero sum wins (pure cache
+  # reads write 0/0). Same tail window as last_context_tokens, no full scan.
+  local f="$1" u re ttl="" a b
+  [ -f "$f" ] || return 0
+  while IFS= read -r u; do
+    a=0 b=0
+    re='"ephemeral_5m_input_tokens":[[:space:]]*([0-9]+)'
+    [[ $u =~ $re ]] && a="${BASH_REMATCH[1]}"
+    re='"ephemeral_1h_input_tokens":[[:space:]]*([0-9]+)'
+    [[ $u =~ $re ]] && b="${BASH_REMATCH[1]}"
+    if [ "$b" -gt 0 ]; then ttl=1h; elif [ "$a" -gt 0 ]; then ttl=5m; fi
+  done < <(tail -c "$USAGE_TAIL_BYTES" "$f" 2>/dev/null | grep -o '"cache_creation":{[^}]*' | tail -n 20)
+  [ -z "$ttl" ] || printf '%s' "$ttl"
+}
