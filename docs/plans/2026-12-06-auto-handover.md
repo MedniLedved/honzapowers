@@ -9,6 +9,7 @@
 **Tech Stack:** bash bez jq (vzor `hooks/user-prompt-submit`, `hooks/lib/usage.sh`, `hooks/lib/common.sh`), testy `tests/*.sh` s `tests/lib.sh`.
 
 **Stav:** kontrola 2026-12-06: 8 nálezů, opraveno 7, otázky 0, zamítnuto 1.
+**Stav provedení:** hotovo (0.10.0–0.10.4 vydáno; cloud ověřen na 0.10.1, výsledek v spec § 10; ostrý test 0.10.3 a lokální cesta čekají)
 
 **Spec:** `docs/superpowers/specs/2026-12-06-auto-handover-design.md` (§ 6, § 10 výsledky spiku, § 11 upřesnění – § 11 má přednost před § 6.1).
 
@@ -172,9 +173,9 @@ Cílové znění (doslova):
 
 ### Task 6: Ověření po vydání (uživatel nic nespouští)
 
-- [ ] **Step 1:** Po merge a tagu v nové cloud session s kontextem ≥ 120k (nebo s `HONZAPOWERS_AUTO_HANDOVER_TOKENS` sníženým v prostředí) nechat session 60 min nečinnou.
-- [ ] **Step 2:** Ověřit: v repu je commit handoveru s prvním řádkem `Automatický handover v nečinnosti` do ~57 min od posledního tahu; v přepisu je jen jedno probuzení s `HANDOVER`; žádné další probuzení do návratu uživatele (`list_triggers` bez aktivní úlohy `auto-handover`).
-- [ ] **Step 3:** Výsledek zapsat do spec § 10 a plán označit `**Stav provedení:** hotovo`.
+- [x] **Step 1:** Po merge a tagu v nové cloud session s kontextem ≥ 120k (nebo s `HONZAPOWERS_AUTO_HANDOVER_TOKENS` sníženým v prostředí) nechat session 60 min nečinnou.
+- [x] **Step 2:** Ověřit: v repu je commit handoveru s prvním řádkem `Automatický handover v nečinnosti` do ~57 min od posledního tahu; v přepisu je jen jedno probuzení s `HANDOVER`; žádné další probuzení do návratu uživatele (`list_triggers` bez aktivní úlohy `auto-handover`).
+- [x] **Step 3:** Výsledek zapsat do spec § 10 a plán označit `**Stav provedení:** hotovo`.
 
 ### Task 7: Oprava po testu 0.10.0 – cloudové naplánování i z hooku `Stop`
 Test po vydání ukázal, že session s jediným promptem a jedním dlouhým tahem, který práh překročil, probuzení nenaplánuje (`UserPromptSubmit` měří kontext před promptem).
@@ -188,3 +189,8 @@ Auto-handover psal druhý handover i v session, kde už jeden vznikl a práce po
 - [x] **Step 1:** testy `handover:` v `tests/test-auto-handover.sh` (skill po posledním promptu, nový prompt po něm, notifikace/zpětná vazba/probuzení za prompt nepočítají, `/handover`, `check` a `stop`) – FAIL.
 - [x] **Step 2:** `ah_handover_done` v `hooks/lib/auto-handover.sh`, volané z `ah_eligible` – PASS.
 - [x] **Step 3:** verze `0.10.3`, `CHANGELOG.md`, `docs/pouziti.md`; `bash tests/run-tests.sh` ⇒ `ALL PASS`.
+
+### Task 9: Předávací věta v bloku (0.10.4)
+Handover v poslední zprávě jen odkázal na soubor (oddíl 5) a věta pro novou session v chatu chyběla.
+- [x] **Step 1:** testy v `tests/test-components.sh` (closing.md, auto.md, budicí text) – FAIL.
+- [x] **Step 2:** `skills/handover/closing.md`, `skills/handover/auto.md`, `hooks/lib/auto-handover.sh`, verze `0.10.4`, `CHANGELOG.md` – PASS.

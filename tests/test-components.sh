@@ -424,4 +424,10 @@ grep -q 'except the auto-handover wake-up' "$REPO_ROOT/skills/skilly-kdy-ktery/S
 grep -q 'asyncRewake' "$REPO_ROOT/hooks/hooks.json" && grep -q '3600' "$REPO_ROOT/hooks/hooks.json" \
   && pass "hooks.json: Stop asyncRewake with timeout 3600" || fail "hooks.json: no asyncRewake/3600"
 
+echo "Handover prints the ready sentence in a fenced code block (0.10.4)"
+HD="$REPO_ROOT/skills/handover"
+grep -q 'fenced code block' "$HD/closing.md" && grep -qi 'never only a pointer' "$HD/closing.md" && pass "handover closing.md: final message has the sentence in a fenced block" || fail "handover closing.md: no fenced-block rule"
+grep -q 'fenced code block' "$HD/auto.md" && pass "handover auto.md: last message has the sentence in a fenced block" || fail "handover auto.md: no fenced-block rule"
+grep -q 'fenced code block' "$REPO_ROOT/hooks/lib/auto-handover.sh" && pass "auto-handover wake text asks for the fenced sentence" || fail "auto-handover wake text: no fenced-block ask"
+
 summary components

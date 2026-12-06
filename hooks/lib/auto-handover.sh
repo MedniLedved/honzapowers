@@ -80,7 +80,7 @@ ah_handover_done() { # <transcript>; succeeds when the handover skill ran after 
 
 ah_handover_text() {
   ah_config
-  printf '%s' "$AH_MARKER The prompt cache expires in about 5 minutes and the user has been away for $AH_MIN minutes. Unless this session is a nocni-beh night run (then reply one line and do nothing), run the honzapowers:handover skill now in auto mode: ask nothing, run no pre-done (record code changed since the last pre-done as unfinished, pre-done pending), schedule nothing. End with one Czech line naming the handover file."
+  printf '%s' "$AH_MARKER The prompt cache expires in about 5 minutes and the user has been away for $AH_MIN minutes. Unless this session is a nocni-beh night run (then reply one line and do nothing), run the honzapowers:handover skill now in auto mode: ask nothing, run no pre-done (record code changed since the last pre-done as unfinished, pre-done pending), schedule nothing. End with one Czech line naming the handover file, then the ready sentence for the new session alone in a fenced code block."
 }
 
 ah_wake_message() { # <key> <state_dir>

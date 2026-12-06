@@ -244,14 +244,14 @@ seed() { # <key> <age-seconds> <transcript>
   printf '%s\n' "$3" >"$(st ah-path "$1")"
   echo "$(now_s)" >"$(st ah-pending "$1")"
 }
-NOTHING="[honzapowers auto-handover] Nothing to do. Reply only: ok"
+NOTHING="[honzapowers auto-handover] Nothing to do. Reply with only this Czech sentence and do nothing else: Automatický handover (plugin honzapowers) se nespustil, protože není potřeba: handover už proběhl, kontext je malý, nebo je funkce vypnutá."
 echo "check"
 T="$TEST_ROOT/c1.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "x"
 seed c1 3300 "$T"; run_check c1
 case "$OUT" in "[honzapowers auto-handover] The prompt cache expires"*"honzapowers:handover"*) pass "check: due -> handover" ;; *) fail "check: due: $OUT" ;; esac
 [ -f "$(st ah-fired c1)" ] && [ ! -e "$(st ah-pending c1)" ] && pass "check: due sets fired, clears pending" || fail "check: due state"
 seed c2 1200 "$T"; run_check c2
-case "$OUT" in *"Not due yet"*"delay_minutes 35"*'name "auto-handover"'*"check 'c2'"*"reply only: ok"*|*"Not due yet"*"delay_minutes 35"*"check 'c2'"*"Reply only: ok"*) pass "check: reschedule at 20 min" ;; *) fail "check: reschedule: $OUT" ;; esac
+case "$OUT" in *"Not due yet"*"delay_minutes 35"*'name "auto-handover"'*"check 'c2'"*"je odložený"*"za 35 min"*) pass "check: reschedule at 20 min" ;; *) fail "check: reschedule: $OUT" ;; esac
 [ -f "$(st ah-pending c2)" ] && [ ! -e "$(st ah-fired c2)" ] && pass "check: reschedule writes pending, no fired" || fail "check: reschedule state"
 seed c3 3300 "$T"; echo 1 >"$(st ah-fired c3)"; run_check c3; assert_eq "check: fired -> nothing" "$NOTHING" "$OUT"
 seed c4 3300 "$T"; run_check c4 HONZAPOWERS_AUTO_HANDOVER=0; assert_eq "check: disabled -> nothing" "$NOTHING" "$OUT"
