@@ -106,3 +106,12 @@ Plán se píše až po spiku 7.1; když spike neprojde, plán se nepíše a náv
 
 ## 9. Ponecháno stavitelovi
 Názvy stavových souborů, přesné znění budicího textu a nových vět policy (v rozpočtu), struktura testu, rozdělení na commity.
+
+## 10. Výsledky spiku (2026-12-06, Claude Code 2.1.337)
+- 7.1 (a) Timeout hooku platí i pro `asyncRewake`: s `timeout: 10` byl odpočet zabit po 10 s; s `timeout: 3600` doběhl 700 s (přes 600 s) a session probudil. 55 min plně neověřeno (kontejner uvolněn, viz 7.2).
+- 7.1 (b) Exit 2 probudí nečinnou session; Claude dostane stderr a odpoví.
+- 7.1 (c) Nový prompt odpočet nezruší, proces běží dál → nahrazení tokenem (§ 6.1 krok 7) je nutné.
+- 7.1 (d) Probuzení spustí `UserPromptSubmit` (budicí text je v poli `prompt`) i `Stop` → pojistka se značkou (§ 6.1) je nutná a proveditelná.
+- 7.1 (e) `run-hook.cmd` volá `exec bash`, kód i stderr projdou. Přepis za 10 min nečinnosti nevyrostl.
+- 7.2 Cloud kontejner nečinné session zastavil asi 5 min po konci tahu (minutový zápis skončil v 11:08, tah skončil 11:03); procesy zanikly, soubory v `/tmp` přežily. `send_later` session po 62 min probudil. Cloud session poznáme podle `CLAUDE_CODE_REMOTE=true`.
+- Důsledek: lokálně varianta A; v cloudu A nefunguje, potřebná je omezená varianta B (§ 6.5).
