@@ -1,0 +1,10 @@
+# Auto mode
+
+The user is away and the prompt cache is about to expire. This overrides § 0 and § 4 of the skill; everything else applies unchanged.
+
+- Ask nothing and run no `pre-done`. Code changed since the last `pre-done` (or none ran) is recorded as **unfinished, pre-done pending**, never as done.
+- Schedule nothing (no `send_later`, no scheduled task).
+- First line of the file: `Automatický handover v nečinnosti`.
+- Cloud: commit and push the handover file alone, but only to the working branch or the session-assigned branch. On `main`, a shared or another person's branch (G1) write the file without committing and end the last line with `push čeká na souhlas`.
+- Locally: write the file, do not commit; the last line contains the question whether to commit the handover.
+- Last line to the user (Czech): `Automatický handover před vypršením cache: <path>. Pokračuj novou session s předávací větou z oddílu Další krok.`

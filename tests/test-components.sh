@@ -114,7 +114,7 @@ grep -q 'cloud session.*settings.json' "$S/retro/SKILL.md" && pass "retro: nativ
 grep -q 'A \*\*quality\*\* finding' "$S/retro/SKILL.md" && grep -qF 'whether a test caught it' "$S/retro/SKILL.md" && pass "retro: quality finding" || fail "retro: no quality finding"
 grep -qi 'slip past the tests' <<<"$(frontmatter "$S/retro/SKILL.md" description)" && pass "retro: description names missed defects" || fail "retro: description is cost-only"
 sed -n '/^## 3\. Promotion gate/,/^## 4/p' "$S/retro/SKILL.md" | grep -qF 'A `project` finding needs one occurrence' && pass "retro: project finding needs one occurrence" || fail "retro: no one-occurrence rule for project"
-grep -qF 'Also before an irreversible step' "$S/skilly-kdy-ktery/SKILL.md" && grep -qF 'caught a defect the tests missed' "$S/skilly-kdy-ktery/SKILL.md" && pass "skilly-kdy-ktery: pre-done before irreversible step, retro after missed defect" || fail "skilly-kdy-ktery: no irreversible step or missed-defect retro"
+grep -qF 'Also before an irreversible step' "$REPO_ROOT/skills/skilly-kdy-ktery/SKILL.md" && grep -qF 'caught a defect the tests missed' "$S/skilly-kdy-ktery/SKILL.md" && pass "skilly-kdy-ktery: pre-done before irreversible step, retro after missed defect" || fail "skilly-kdy-ktery: no irreversible step or missed-defect retro"
 grep -qi 'irreversible step' <<<"$(frontmatter "$S/pre-done/SKILL.md" description)" && pass "pre-done: description names irreversible step" || fail "pre-done: description lacks irreversible step"
 grep -qF 'only the diff since the last `pre-done`' "$S/pre-done/SKILL.md" && pass "pre-done: irreversible step reviews only the new diff" || fail "pre-done: irreversible step reviews the whole branch"
 grep -qF 'count toward the 5' "$S/retro/SKILL.md" && pass "retro: quality findings count toward the cap" || fail "retro: quality findings may crowd out the cap"
@@ -413,5 +413,15 @@ for w in "Closing order (no loop)" "The handover last" "No stale facts" "do not 
 done
 grep -q 'kandidat.md' "$REPO_ROOT/skills/handover/SKILL.md" && grep -q 'Lessons' "$REPO_ROOT/skills/handover/SKILL.md" \
   && pass "handover: Lessons line" || fail "handover: no Lessons line"
+
+echo "Auto-handover: policy, skills, hook registration"
+grep -q '^L10 .*auto-handover wake-up' "$P" && pass "policy L10: auto-handover exception" || fail "policy L10: no auto-handover exception"
+grep -q '^S5 .*auto-handover wake-up' "$P" && pass "policy S5: auto-handover exception" || fail "policy S5: no auto-handover exception"
+grep -q "^## Auto mode" "$HS" && [ -f "$REPO_ROOT/skills/handover/auto.md" ] && sed -n 1,5p "$HS" | grep -q 'description:.*auto-handover' \
+  && pass "handover: Auto mode section and trigger" || fail "handover: no Auto mode or description trigger"
+grep -q 'auto-handover' "$REPO_ROOT/skills/nocni-beh/SKILL.md" && pass "nocni-beh: ignores the auto-handover wake-up" || fail "nocni-beh: no auto-handover rule"
+grep -q 'except the auto-handover wake-up' "$REPO_ROOT/skills/skilly-kdy-ktery/SKILL.md" && pass "skilly-kdy-ktery: auto-handover exception" || fail "skilly-kdy-ktery: no exception"
+grep -q 'asyncRewake' "$REPO_ROOT/hooks/hooks.json" && grep -q '3600' "$REPO_ROOT/hooks/hooks.json" \
+  && pass "hooks.json: Stop asyncRewake with timeout 3600" || fail "hooks.json: no asyncRewake/3600"
 
 summary components

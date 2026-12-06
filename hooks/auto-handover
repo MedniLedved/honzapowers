@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# honzapowers auto-handover. Modes: stop | prompt | check.
+#
+# stop   (Stop hook, asyncRewake): records the end of every turn and, locally,
+#        waits in the background; when the user has been away for AUTO_HANDOVER_MIN
+#        minutes and the prompt cache (TTL 1 h) is about to expire it exits 2,
+#        which wakes the session with a handover request on stderr.
+# prompt (UserPromptSubmit, cloud only) and check: see below.
+# Never prints transcript or prompt content. No network, no jq, state only in
+# CLAUDE_PLUGIN_DATA (fallback: private per-user temp dir).
+set -u
+export LC_ALL=C
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+# shellcheck source=lib/common.sh
+. "$SCRIPT_DIR/lib/common.sh" 2>/dev/null || exit 0
+# shellcheck source=lib/usage.sh
+. "$SCRIPT_DIR/lib/usage.sh" 2>/dev/null || exit 0
+# shellcheck source=lib/auto-handover.sh
+. "$SCRIPT_DIR/lib/auto-handover.sh" 2>/dev/null || exit 0
+
+umask 077
+ah_config
+
+read_input() { # sets input, transcript, key, state_dir
+  input="$(cat 2>/dev/null)"
+  transcript="$(to_bash_path "$(json_string transcript_path)")"
+  key="$(sanitize "$(json_string session_id)")"
+  key="${key//\//}"
+  if [ -z "$key" ] && [ -n "$transcript" ]; then
+    key="${transcript##*/}"
+    key="$(sanitize "${key%.jsonl}")"
+    key="${key//\//}"
+  fi
+  state_dir="${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}/honzapowers-$(id -u 2>/dev/null || echo 0)}"
+}
+
+line_count() { # transcript line count, digits only
+  local n
+  n="$(wc -l <"$1" 2>/dev/null | tr -d ' ')"
+  case "$n" in '' | *[!0-9]*) n=0 ;; esac
+  printf '%s' "$n"
+}
+
+mode_stop() {
+  read_input
+  [ -n "$transcript" ] && [ -f "$transcript" ] && [ -n "$key" ] || exit 0
+  [ "${HONZAPOWERS_AUTO_HANDOVER:-1}" = 0 ] && exit 0
+  local kind
+  kind="$(ah_last_prompt_kind "$transcript")"
+  case "$kind" in
+    wake) exit 0 ;; # a wake turn is not user activity: keep ah-last, start nothing
+    user) rm -f "$state_dir/ah-fired-$key" 2>/dev/null ;;
+  esac
+  mkdir -p "$state_dir" 2>/dev/null || exit 0
+  local now token
+  now="$(date +%s)"
+  token="$$-$RANDOM-$now"
+  printf '%s %s\n' "$now" "$(line_count "$transcript")" >"$state_dir/ah-last-$key" 2>/dev/null
+  printf '%s\n' "$transcript" >"$state_dir/ah-path-$key" 2>/dev/null
+  printf '%s\n' "$token" >"$state_dir/ah-arm-$key" 2>/dev/null
+  [ "${CLAUDE_CODE_REMOTE:-}" = true ] && exit 0
+  [ -e "$state_dir/ah-fired-$key" ] && exit 0
+  ah_eligible "$transcript" "$state_dir" "$key" || exit 0
+  # Wait in polls. The line-count baseline is taken in the first round: the
+  # transcript is still being appended to right after Stop.
+  # The deadline is wall-clock time, so a suspended laptop or a clock jump
+  # cannot stretch the wait.
+  local deadline=$((now + AH_SECS)) base="" cur arm
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    sleep "$AH_POLL"
+    arm="$(head -c 100 "$state_dir/ah-arm-$key" 2>/dev/null)"
+    [ "$arm" = "$token" ] || exit 0
+    cur="$(line_count "$transcript")"
+    if [ -z "$base" ]; then
+      base="$cur"
+      printf '%s\n' "$base" >"$state_dir/ah-base-$key" 2>/dev/null
+    elif [ "$cur" -gt "$base" ]; then
+      exit 0
+    fi
+  done
+  date +%s >"$state_dir/ah-fired-$key" 2>/dev/null
+  ah_handover_text >&2
+  exit 2
+}
+
+mode_prompt() { # cloud only: ask the model to schedule one wake-up with send_later
+  [ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
+  read_input
+  case "$input" in
+    *'"prompt":"<task-notification>'* | *"$AH_MARKER"*) exit 0 ;;
+  esac
+  [ -n "$transcript" ] && [ -f "$transcript" ] && [ -n "$key" ] || exit 0
+  local now pending=0 msg text
+  now="$(date +%s)"
+  [ -f "$state_dir/ah-pending-$key" ] && pending="$(head -c 20 "$state_dir/ah-pending-$key" 2>/dev/null)"
+  case "$pending" in '' | *[!0-9]*) pending=0 ;; esac
+  [ "$pending" -ge $((now - 600)) ] && [ "$pending" -gt 0 ] && exit 0
+  ah_eligible "$transcript" "$state_dir" "$key" || exit 0
+  mkdir -p "$state_dir" 2>/dev/null || exit 0
+  printf '%s\n' $((now + AH_MIN * 60)) >"$state_dir/ah-pending-$key" 2>/dev/null
+  msg="$(ah_wake_message "$key" "$state_dir")"
+  text="$AH_MARKER At the end of this turn, after your answer, call send_later once with delay_minutes $AH_MIN, name \"auto-handover\", and exactly this message: $msg Do not mention it to the user."
+  printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}\n' \
+    "$(escape_for_json "$text")"
+  exit 0
+}
+
+mode_check() { # <key> <state_dir>: run by the model after a cloud wake-up; prints what to do
+  local k state_dir="${3:-}" now last="" tr="" age n nothing
+  k="$(sanitize "${2:-}")"
+  k="${k//\//}"
+  nothing="$AH_MARKER Nothing to do. Reply only: ok"
+  if [ -z "$k" ] || [ ! -d "$state_dir" ]; then printf '%s\n' "$nothing"; exit 0; fi
+  rm -f "$state_dir/ah-pending-$k" 2>/dev/null
+  [ -f "$state_dir/ah-last-$k" ] && read -r last _ <"$state_dir/ah-last-$k"
+  [ -f "$state_dir/ah-path-$k" ] && read -r tr <"$state_dir/ah-path-$k"
+  case "$last" in '' | *[!0-9]*) last="" ;; esac
+  if [ "${HONZAPOWERS_AUTO_HANDOVER:-1}" = 0 ] || [ -e "$state_dir/ah-fired-$k" ] || [ -z "$last" ] \
+    || [ -z "$tr" ] || ! ah_eligible "$tr" "$state_dir" "$k"; then
+    printf '%s\n' "$nothing"
+    exit 0
+  fi
+  now="$(date +%s)"
+  age=$((now - last))
+  if [ "$age" -ge $(((AH_MIN - 1) * 60)) ]; then
+    printf '%s\n' "$now" >"$state_dir/ah-fired-$k" 2>/dev/null
+    ah_handover_text
+    printf '\n'
+    exit 0
+  fi
+  n=$((AH_MIN - age / 60))
+  [ "$n" -ge 1 ] || n=1
+  printf '%s\n' $((now + n * 60)) >"$state_dir/ah-pending-$k" 2>/dev/null
+  printf '%s\n' "$AH_MARKER Not due yet. Call send_later once with delay_minutes $n, name \"auto-handover\", and exactly this message: $(ah_wake_message "$k" "$state_dir") Then reply only: ok"
+  exit 0
+}
+
+case "${1:-}" in
+  stop) mode_stop ;;
+  prompt) mode_prompt ;;
+  check) mode_check "$@" ;;
+esac
+exit 0
