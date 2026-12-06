@@ -8,6 +8,8 @@
 
 **Tech Stack:** bash bez jq (vzor `hooks/user-prompt-submit`, `hooks/lib/usage.sh`, `hooks/lib/common.sh`), testy `tests/*.sh` s `tests/lib.sh`.
 
+**Stav:** kontrola 2026-12-06: 8 nálezů, opraveno 7, otázky 0, zamítnuto 1.
+
 **Spec:** `docs/superpowers/specs/2026-12-06-auto-handover-design.md` (§ 6, § 10 výsledky spiku, § 11 upřesnění – § 11 má přednost před § 6.1).
 
 ## Global Constraints
@@ -41,19 +43,19 @@
 - Produces (`usage.sh`): `last_cache_ttl <transcript>` → tiskne `1h`, `5m` nebo nic; z posledních 20 záznamů `"cache_creation":{...}` v okně `USAGE_TAIL_BYTES` bere nejnovější s nenulovým součtem.
 - Produces (`auto-handover.sh`, sourcováno po `common.sh` a `usage.sh`):
   - `AH_MARKER='[honzapowers auto-handover]'`; `ah_config` nastaví `AH_TOKENS`, `AH_MIN`, `AH_SECS` (= `HONZAPOWERS_AUTO_HANDOVER_SECS` nebo `AH_MIN*60`), `AH_POLL` (= `HONZAPOWERS_AUTO_HANDOVER_POLL` nebo `60`).
-  - `ah_last_prompt_kind <transcript>` → `user` (textový prompt), `wake` (`<task-notification>` se značkou nebo `queued-remote-notifications`), `other` (jiný `<task-notification>`), nic. Textový prompt = řádek `"type":"user"` s `"content":"` (řetězec, ne pole).
-  - `ah_night_session <transcript>` → úspěch, když první textový prompt obsahuje `honzapowers:nocni-beh`.
-  - `ah_eligible <transcript>` → úspěch, když není vypnuto, není noc, tokeny ≥ `AH_TOKENS` a TTL `1h`.
-  - `ah_handover_text` → tiskne budicí text (níže doslova).
+  - `ah_last_prompt_kind <transcript>` → `wake` (textová zpráva obsahuje `[honzapowers auto-handover]` v jakémkoli obalu, nebo `queued-remote-notifications`), `other` (jiný `<task-notification>`), `user` (ostatní textové prompty), nic. Textová zpráva = řádek `"type":"user"` s `"content":"` (řetězec, ne pole). Lokální probuzení se v přepisu zapisuje jako `<task-notification>` se `Stop hook feedback` a stderr uvnitř (doloženo přepisem spiku).
+  - `ah_night_session <transcript> <state_dir> <key>` → úspěch, když první textový prompt obsahuje `honzapowers:nocni-beh`; čte jen začátek přepisu (`head -c 200000`) a výsledek `yes|no` uloží do `ah-night-<key>` (další volání čtou jen ten soubor).
+  - `ah_eligible <transcript> <state_dir> <key>` → úspěch, když není vypnuto, není noc, tokeny ≥ `AH_TOKENS` a TTL `1h`. Pořadí od nejlevnějšího (vypnuto, noc z cache, tokeny, TTL); `USAGE_FULL_SCAN=0` (bez usage v okně nic, žádný odhad z velikosti).
+  - `ah_handover_text` → tiskne budicí text (níže doslova, `<AH_MIN>` dosazeno).
   - `ah_wake_message <key> <state_dir>` → `[honzapowers auto-handover] wake: run bash '<abs>/hooks/auto-handover' check '<key>' '<state_dir>' and do exactly what it prints.`
 
 Budicí text (doslova):
-`[honzapowers auto-handover] The prompt cache expires in about 5 minutes and the user has been away for 55 minutes. Unless this session is a nocni-beh night run (then reply one line and do nothing), run the honzapowers:handover skill now in auto mode: ask nothing, run no pre-done (record code changed since the last pre-done as unfinished, pre-done pending), schedule nothing. End with one Czech line naming the handover file.`
+`[honzapowers auto-handover] The prompt cache expires in about 5 minutes and the user has been away for <AH_MIN> minutes. Unless this session is a nocni-beh night run (then reply one line and do nothing), run the honzapowers:handover skill now in auto mode: ask nothing, run no pre-done (record code changed since the last pre-done as unfinished, pre-done pending), schedule nothing. End with one Czech line naming the handover file.`
 
 - [ ] **Step 1: Testy sekce `lib`** v `tests/test-auto-handover.sh` (vzor hlavičky `tests/test-user-prompt-submit.sh`; přepisy generuje funkce `mk_transcript <path> <tokens> <ttl:1h|5m|none> <first-prompt> <last-prompt>` přímo v testu). Asserty:
   - `ttl: 1h` → `1h`; `ttl: 5m` → `5m`; `ttl: none` → prázdné; `ttl: newest nonzero wins` (poslední záznam čisté čtení 0/0, předchozí 1h) → `1h`.
-  - `kind: user` pro `"content":"ahoj"`; `kind: wake` pro `"content":"<task-notification>…[honzapowers auto-handover]…"` i `…queued-remote-notifications…`; `kind: other` pro jiný `<task-notification>`; tool_result (`"content":[{…`) se přeskočí.
-  - `night: yes` když první prompt obsahuje `honzapowers:nocni-beh`, `night: no` když je jen v pozdějším.
+  - `kind: user` pro `"content":"ahoj"`; `kind: wake` pro `"content":"<task-notification>…[honzapowers auto-handover]…"`, pro prostý text začínající `[honzapowers auto-handover]` i pro `…queued-remote-notifications…`; `kind: other` pro jiný `<task-notification>`; tool_result (`"content":[{…`) se přeskočí.
+  - `night: yes` když první prompt obsahuje `honzapowers:nocni-beh`, `night: no` když je jen v pozdějším; `night: cached` (po prvním volání se `ah-night-<key>` použije i po smazání přepisu).
   - `eligible: 130k 1h` ano; `119k` ne; `5m` ne; `HONZAPOWERS_AUTO_HANDOVER=0` ne.
 - [ ] **Step 2:** `bash tests/test-auto-handover.sh` → FAIL (funkce neexistují).
 - [ ] **Step 3:** Implementovat funkce výše (regex jako `usage_input_sum`, bez subshellů v cyklech).
@@ -69,14 +71,14 @@ Budicí text (doslova):
 
 **Interfaces:**
 - Consumes: vše z Tasku 1.
-- Produces: stavové soubory v `state_dir` (klíč jako `user-prompt-submit`): `ah-last-<key>` = `<epoch> <počet řádků přepisu>`; `ah-arm-<key>` = token; `ah-fired-<key>` = epoch. Task 3 je čte.
+- Produces: stavové soubory v `state_dir` (klíč jako `user-prompt-submit`): `ah-last-<key>` = `<epoch> <počet řádků přepisu>`; `ah-path-<key>` = cesta k přepisu; `ah-arm-<key>` = token; `ah-fired-<key>` = epoch. Task 3 je čte.
 
 `stop` (stdin = vstup hooku `Stop`), v tomto pořadí:
 1. Vypnuto nebo chybí přepis/klíč → `exit 0`.
 2. `kind=$(ah_last_prompt_kind)`: `user` → smazat `ah-fired`. `wake` → `exit 0` (nic nezapisovat, nic nespouštět).
-3. Zapsat `ah-last` (vždy, i pod prahem) a nový token do `ah-arm`.
+3. Zapsat `ah-last` a `ah-path` (vždy, i pod prahem) a nový token do `ah-arm`.
 4. Cloud, `ah-fired` existuje, nebo `! ah_eligible` → `exit 0`.
-5. Lokálně čekat po `AH_POLL` s až do `AH_SECS`; v každém kole konec `exit 0`, když token v `ah-arm` není náš nebo počet řádků přepisu vzrostl.
+5. Lokálně čekat po `AH_POLL` s až do `AH_SECS`. Základ počtu řádků změřit až v prvním kole (přepis se po `Stop` ještě dopisuje). V dalších kolech konec `exit 0`, když token v `ah-arm` není náš nebo počet řádků vzrostl proti základu.
 6. Zapsat `ah-fired`, `ah_handover_text` na stderr, `exit 2`.
 
 hooks.json, nový blok:
@@ -88,15 +90,17 @@ hooks.json, nový blok:
 
 - [ ] **Step 1: Testy sekce `stop`** (`HONZAPOWERS_AUTO_HANDOVER_SECS=2`, `_POLL=1`, vstup `{"session_id":…,"transcript_path":…,"hook_event_name":"Stop"}`):
   - `stop: eligible wakes` → kód 2, stderr obsahuje `[honzapowers auto-handover]` a `honzapowers:handover`, `ah-fired` existuje; totéž přes `run-hook.cmd` (`stop: wrapper passes exit 2`).
-  - `stop: below threshold` (119k) → kód 0, prázdný stderr, `ah-last` zapsán.
+  - `stop: below threshold` (119k) → kód 0, prázdný stderr, `ah-last` a `ah-path` zapsány.
   - `stop: 5m ttl no wake` → kód 0.
   - `stop: superseded sleeper exits 0` → první běh na pozadí (`SECS=4`), po 1 s druhý; první kód 0, druhý 2.
-  - `stop: transcript growth cancels` → během čekání připsat řádek `"type":"assistant"` → kód 0.
-  - `stop: wake turn keeps ah-last` → poslední prompt `wake`: `ah-last` beze změny, kód 0 do 1 s.
-  - `stop: fired blocks second` → `ah-fired` existuje, poslední prompt `other` → kód 0 do 1 s.
+  - `stop: transcript growth cancels` → po prvním kole připsat řádek `"type":"assistant"` → kód 0.
+  - `stop: no self-cancel after late transcript write` → řádek připsat ihned po startu (před prvním kolem) → kód 2.
+  - `stop: local wake text keeps ah-fired` → `ah-fired` existuje, poslední prompt prostý text se značkou → `ah-fired` zůstane, kód 0.
+  - `stop: wake turn keeps ah-last` → poslední prompt `wake`: `ah-last` beze změny, kód 0 do 2 s.
+  - `stop: fired blocks second` → `ah-fired` existuje, poslední prompt `other` → kód 0 do 2 s.
   - `stop: user prompt clears fired` → `ah-fired` existuje, poslední prompt `user` → `ah-fired` smazán, kód 2.
-  - `stop: night session` → kód 0 do 1 s.
-  - `stop: cloud returns at once` (`CLAUDE_CODE_REMOTE=true`) → kód 0 do 1 s, `ah-last` zapsán.
+  - `stop: night session` → kód 0 do 2 s.
+  - `stop: cloud returns at once` (`CLAUDE_CODE_REMOTE=true`) → kód 0 do 2 s, `ah-last` zapsán.
   - `stop: disabled` → kód 0, nic nezapsáno.
 - [ ] **Step 2:** Spustit → FAIL.
 - [ ] **Step 3:** Implementovat `hooks/auto-handover` režim `stop` a blok v `hooks/hooks.json`.
@@ -111,9 +115,10 @@ hooks.json, nový blok:
 
 **Interfaces:**
 - Consumes: Task 1 a stav z Tasku 2 (`ah-last`, `ah-fired`).
-- Produces: `ah-pending-<key>` = epoch, kdy má probuzení přijít. `check <key> <state_dir>` tiskne jeden z textů níže; transcript a tokeny bere z `ah-last` a z cesty uložené v `ah-path-<key>` (zapisuje `stop` v Tasku 2 krok 3 – doplnit tam).
+- Produces: `ah-pending-<key>` = epoch, kdy má probuzení přijít. `check <key> <state_dir>` tiskne jeden z textů níže; přepis bere z `ah-path-<key>` (Task 2).
 
-`prompt` (stdin = vstup `UserPromptSubmit`): jen cloud; prompt nezačíná `<task-notification>`; `ah_eligible`; `ah-pending` chybí nebo je starší než čas + 10 min → zapsat `ah-pending` = now + `AH_MIN*60` a vypsat JSON `additionalContext`:
+`prompt` (stdin = vstup `UserPromptSubmit`), podmínky v tomto pořadí (levné první): cloud; prompt nezačíná `<task-notification>` a neobsahuje značku; `ah-pending` chybí nebo `ah-pending < now - 600` (probuzení se nedostavilo); `ah_eligible` → zapsat `ah-pending` = now + `AH_MIN*60` a vypsat JSON `additionalContext`:
+Kontext se měří z přepisu před tímto promptem, takže první naplánování přijde nejdřív v tahu po překročení prahu (zdokumentovat v `docs/pouziti.md`).
 `[honzapowers auto-handover] At the end of this turn, after your answer, call send_later once with delay_minutes <AH_MIN>, name "auto-handover", and exactly this message: <ah_wake_message>. Do not mention it to the user.`
 
 `check <key> <state_dir>` (stdout, kód vždy 0), smaže `ah-pending`:
@@ -124,6 +129,7 @@ hooks.json, nový blok:
 - [ ] **Step 1: Testy sekcí `prompt` a `check`** (`ah-last` se v testu zapisuje přímo se starým epochem):
   - `prompt: cloud schedules` → JSON platný (node, vzor `run_hook`), kontext obsahuje `send_later`, `delay_minutes 55` a `check '`; `ah-pending` zapsán.
   - `prompt: pending blocks` → druhý prompt hned po prvním → prázdný výstup.
+  - `prompt: stale pending reschedules` → `ah-pending` = now − 700 → kontext vypsán, `ah-pending` přepsán.
   - `prompt: local silent`, `prompt: notification silent` (prompt `<task-notification>…`), `prompt: below threshold silent`.
   - `prompt: no sentinel leak` → `SECRET_SENTINEL` není ve výstupu ani v `state_dir` (`grep -r`).
   - `check: due → handover` (ah-last před 55 min) → výstup = budicí text, `ah-fired` existuje, `ah-pending` smazán.
@@ -144,7 +150,7 @@ Cílové znění (doslova):
 - L10: `L10 After a break over ~1 h (cache expired), propose a handover and a fresh session. While the user works, a handover is only a proposal at a sensible point; pre-done comes first if code changed. Exception: the auto-handover wake-up runs it unasked, without pre-done; changed code is recorded as unfinished.`
 - S5: `S5 Before a Superpowers plan's progress log is deleted, copy its decisions and open items into the handover; propose it (pre-done first), never start it unasked except on the auto-handover wake-up.`
 - handover `description` doplnit: `, or when a [honzapowers auto-handover] wake-up text asks for it`.
-- `## Auto mode` (anglicky): spec § 6.3 – žádné otázky a žádný pre-done (změněný kód = unfinished, pre-done pending); cloud commit+push jen na pracovní/přidělenou větev, na `main`/sdílené/cizí jen zapsat a v posledním řádku `push čeká na souhlas`; lokálně jen zapsat, poslední řádek obsahuje otázku na commit; první řádek souboru `Automatický handover v nečinnosti (55. min)`; nic neplánovat; poslední řádek uživateli `Automatický handover před vypršením cache: <cesta>. Pokračuj novou session s předávací větou z oddílu Další krok.`
+- `## Auto mode` (anglicky): spec § 6.3 – žádné otázky a žádný pre-done (změněný kód = unfinished, pre-done pending); cloud commit+push jen na pracovní/přidělenou větev, na `main`/sdílené/cizí jen zapsat a v posledním řádku `push čeká na souhlas`; lokálně jen zapsat, poslední řádek obsahuje otázku na commit; první řádek souboru `Automatický handover v nečinnosti`; nic neplánovat; poslední řádek uživateli `Automatický handover před vypršením cache: <cesta>. Pokračuj novou session s předávací větou z oddílu Další krok.`
 - skilly-kdy-ktery: k `**Never start it yourself**` doplnit `(except the auto-handover wake-up, see the handover skill's Auto mode)`.
 - nocni-beh: nový bod `- A [honzapowers auto-handover] wake-up text during a run: reply one line and do nothing (the hook skips night sessions; this is the fallback).`
 
@@ -167,5 +173,5 @@ Cílové znění (doslova):
 ### Task 6: Ověření po vydání (uživatel nic nespouští)
 
 - [ ] **Step 1:** Po merge a tagu v nové cloud session s kontextem ≥ 120k (nebo s `HONZAPOWERS_AUTO_HANDOVER_TOKENS` sníženým v prostředí) nechat session 60 min nečinnou.
-- [ ] **Step 2:** Ověřit: v repu je commit handoveru s prvním řádkem `Automatický handover v nečinnosti (55. min)` do ~57 min od posledního tahu; v přepisu je jen jedno probuzení s `HANDOVER`; žádné další probuzení do návratu uživatele (`list_triggers` bez aktivní úlohy `auto-handover`).
+- [ ] **Step 2:** Ověřit: v repu je commit handoveru s prvním řádkem `Automatický handover v nečinnosti` do ~57 min od posledního tahu; v přepisu je jen jedno probuzení s `HANDOVER`; žádné další probuzení do návratu uživatele (`list_triggers` bez aktivní úlohy `auto-handover`).
 - [ ] **Step 3:** Výsledek zapsat do spec § 10 a plán označit `**Stav provedení:** hotovo`.
