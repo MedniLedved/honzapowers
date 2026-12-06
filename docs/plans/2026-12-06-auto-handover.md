@@ -126,7 +126,7 @@ Kontext se měří z přepisu před tímto promptem, takže první naplánován�
 - `now - ah-last ≥ (AH_MIN-1)*60` → zapsat `ah-fired`, vypsat `ah_handover_text`
 - jinak `N = AH_MIN - (now - ah-last)/60` (min. 1), zapsat `ah-pending` = now + N*60 → `[honzapowers auto-handover] Not due yet. Call send_later once with delay_minutes <N>, name "auto-handover", and exactly this message: <ah_wake_message>. Then reply only: ok`
 
-- [ ] **Step 1: Testy sekcí `prompt` a `check`** (`ah-last` se v testu zapisuje přímo se starým epochem):
+- [x] **Step 1: Testy sekcí `prompt` a `check`** (`ah-last` se v testu zapisuje přímo se starým epochem):
   - `prompt: cloud schedules` → JSON platný (node, vzor `run_hook`), kontext obsahuje `send_later`, `delay_minutes 55` a `check '`; `ah-pending` zapsán.
   - `prompt: pending blocks` → druhý prompt hned po prvním → prázdný výstup.
   - `prompt: stale pending reschedules` → `ah-pending` = now − 700 → kontext vypsán, `ah-pending` přepsán.
@@ -136,10 +136,10 @@ Kontext se měří z přepisu před tímto promptem, takže první naplánován�
   - `check: reschedule at 20 min` → `delay_minutes 35`, `ah-pending` zapsán, `ah-fired` neexistuje.
   - `check: stale wake does not move ah-last` → po `check` a následném `stop` s posledním promptem `wake` je `ah-last` beze změny.
   - `check: fired → nothing`, `check: disabled → nothing`, `check: missing state → nothing`.
-- [ ] **Step 2:** Spustit → FAIL.
-- [ ] **Step 3:** Implementovat `prompt` a `check`, `ah-path` v `stop`, hook v `hooks/hooks.json`.
-- [ ] **Step 4:** `bash tests/run-tests.sh` → `ALL PASS`.
-- [ ] **Step 5:** Commit `feat(hooks): auto-handover v cloudu přes send_later`.
+- [x] **Step 2:** Spustit → FAIL.
+- [x] **Step 3:** Implementovat `prompt` a `check`, `ah-path` v `stop`, hook v `hooks/hooks.json`.
+- [x] **Step 4:** `bash tests/run-tests.sh` → `ALL PASS`.
+- [x] **Step 5:** Commit `feat(hooks): auto-handover v cloudu přes send_later`.
 
 ### Task 4: Skilly a policy
 

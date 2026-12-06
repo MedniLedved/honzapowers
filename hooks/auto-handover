@@ -78,7 +78,61 @@ mode_stop() {
   exit 2
 }
 
+mode_prompt() { # cloud only: ask the model to schedule one wake-up with send_later
+  [ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
+  read_input
+  case "$input" in
+    *'"prompt":"<task-notification>'* | *"$AH_MARKER"*) exit 0 ;;
+  esac
+  [ -n "$transcript" ] && [ -f "$transcript" ] && [ -n "$key" ] || exit 0
+  local now pending=0 msg text
+  now="$(date +%s)"
+  [ -f "$state_dir/ah-pending-$key" ] && pending="$(head -c 20 "$state_dir/ah-pending-$key" 2>/dev/null)"
+  case "$pending" in '' | *[!0-9]*) pending=0 ;; esac
+  [ "$pending" -ge $((now - 600)) ] && [ "$pending" -gt 0 ] && exit 0
+  ah_eligible "$transcript" "$state_dir" "$key" || exit 0
+  mkdir -p "$state_dir" 2>/dev/null || exit 0
+  printf '%s\n' $((now + AH_MIN * 60)) >"$state_dir/ah-pending-$key" 2>/dev/null
+  msg="$(ah_wake_message "$key" "$state_dir")"
+  text="$AH_MARKER At the end of this turn, after your answer, call send_later once with delay_minutes $AH_MIN, name \"auto-handover\", and exactly this message: $msg Do not mention it to the user."
+  printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}\n' \
+    "$(escape_for_json "$text")"
+  exit 0
+}
+
+mode_check() { # <key> <state_dir>: run by the model after a cloud wake-up; prints what to do
+  local k state_dir="${3:-}" now last="" tr="" age n nothing
+  k="$(sanitize "${2:-}")"
+  k="${k//\//}"
+  nothing="$AH_MARKER Nothing to do. Reply only: ok"
+  if [ -z "$k" ] || [ ! -d "$state_dir" ]; then printf '%s\n' "$nothing"; exit 0; fi
+  rm -f "$state_dir/ah-pending-$k" 2>/dev/null
+  [ -f "$state_dir/ah-last-$k" ] && read -r last _ <"$state_dir/ah-last-$k"
+  [ -f "$state_dir/ah-path-$k" ] && read -r tr <"$state_dir/ah-path-$k"
+  case "$last" in '' | *[!0-9]*) last="" ;; esac
+  if [ "${HONZAPOWERS_AUTO_HANDOVER:-1}" = 0 ] || [ -e "$state_dir/ah-fired-$k" ] || [ -z "$last" ] \
+    || [ -z "$tr" ] || ! ah_eligible "$tr" "$state_dir" "$k"; then
+    printf '%s\n' "$nothing"
+    exit 0
+  fi
+  now="$(date +%s)"
+  age=$((now - last))
+  if [ "$age" -ge $(((AH_MIN - 1) * 60)) ]; then
+    printf '%s\n' "$now" >"$state_dir/ah-fired-$k" 2>/dev/null
+    ah_handover_text
+    printf '\n'
+    exit 0
+  fi
+  n=$((AH_MIN - age / 60))
+  [ "$n" -ge 1 ] || n=1
+  printf '%s\n' $((now + n * 60)) >"$state_dir/ah-pending-$k" 2>/dev/null
+  printf '%s\n' "$AH_MARKER Not due yet. Call send_later once with delay_minutes $n, name \"auto-handover\", and exactly this message: $(ah_wake_message "$k" "$state_dir") Then reply only: ok"
+  exit 0
+}
+
 case "${1:-}" in
   stop) mode_stop ;;
+  prompt) mode_prompt ;;
+  check) mode_check "$@" ;;
 esac
 exit 0

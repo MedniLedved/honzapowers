@@ -175,4 +175,88 @@ printf '{"type":"assistant","message":{"usage":{"input_tokens":1}}}\n' >>"$T"
 wait
 assert_eq "stop: no self-cancel after late transcript write" 2 "$(cat "$TEST_ROOT/c12")"
 
+# --- prompt mode (cloud) -------------------------------------------------------
+# run_prompt <session> <transcript> <prompt-text> [env VAR=val ...]; sets OUT, CODE, CTX, JSON_OK
+run_prompt() {
+  local f="$TEST_ROOT/pin-$RANDOM$RANDOM.json" sess="$1" tr="$2" pr="$3"
+  shift 3
+  printf '{"session_id":"%s","transcript_path":"%s","hook_event_name":"UserPromptSubmit","prompt":"%s"}' \
+    "$sess" "$(json_escape_path "$(native_path "$tr")")" "$pr" >"$f"
+  OUT="$(env CLAUDE_CODE_REMOTE=true "$@" bash "$HOOK" prompt <"$f" 2>/dev/null)"
+  CODE=$?
+  CTX=""; JSON_OK=1
+  [ -z "$OUT" ] && return
+  CTX="$(printf '%s' "$OUT" | node -e '
+    let s = "";
+    process.stdin.on("data", d => (s += d)).on("end", () => {
+      try {
+        const h = JSON.parse(s).hookSpecificOutput;
+        if (!h || h.hookEventName !== "UserPromptSubmit" || typeof h.additionalContext !== "string") process.exit(2);
+        process.stdout.write(h.additionalContext);
+      } catch (e) { process.exit(3); }
+    });' 2>/dev/null)"
+  JSON_OK=$?
+}
+silent_prompt() { [ "$CODE" -eq 0 ] && [ -z "$OUT" ] && pass "$1" || fail "$1: code $CODE out ${OUT:0:120}"; }
+now_s() { date +%s; }
+
+echo "prompt: cloud schedules"
+T="$TEST_ROOT/p1.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "x"
+run_prompt p1 "$T" "hi $SENTINEL"
+[ "$JSON_OK" -eq 0 ] && pass "prompt: json valid" || fail "prompt: json ($JSON_OK): ${OUT:0:200}"
+for needle in "send_later" "delay_minutes 55" "check 'p1'" "[honzapowers auto-handover]"; do
+  case "$CTX" in *"$needle"*) pass "prompt: context has '$needle'" ;; *) fail "prompt: context lacks '$needle': $CTX" ;; esac
+done
+[ -f "$(st ah-pending p1)" ] && pass "prompt: ah-pending written" || fail "prompt: ah-pending"
+run_prompt p1 "$T" "again"; silent_prompt "prompt: pending blocks"
+echo $(($(now_s) - 700)) >"$(st ah-pending p1)"
+run_prompt p1 "$T" "again"
+[ "$JSON_OK" -eq 0 ] && [ "$(cat "$(st ah-pending p1)")" -gt "$(now_s)" ] && pass "prompt: stale pending reschedules" || fail "prompt: stale pending"
+if grep -rq "$SENTINEL" "$SDATA/ah-pending-p1" "$SDATA/ah-last-p1" 2>/dev/null || [[ "$OUT" == *"$SENTINEL"* ]]; then fail "prompt: sentinel leak"; else pass "prompt: no sentinel leak"; fi
+grep -rq "$SENTINEL" "$SDATA" 2>/dev/null && fail "prompt: sentinel in state dir" || pass "prompt: no sentinel in state dir"
+
+echo "prompt: silent cases"
+T="$TEST_ROOT/p2.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "x"
+OUT="$(printf '{"session_id":"p2","transcript_path":"%s","prompt":"hi"}' "$T" | env -u CLAUDE_CODE_REMOTE bash "$HOOK" prompt 2>/dev/null)"
+[ -z "$OUT" ] && pass "prompt: local silent" || fail "prompt: local silent"
+run_prompt p3 "$T" "<task-notification>x</task-notification>"; silent_prompt "prompt: notification silent"
+run_prompt p3b "$T" "[honzapowers auto-handover] wake"; silent_prompt "prompt: marker silent"
+T="$TEST_ROOT/p4.jsonl"; mk_transcript "$T" 100000 1h "ahoj" "x"
+run_prompt p4 "$T" "hi"; silent_prompt "prompt: below threshold silent"
+T="$TEST_ROOT/p5.jsonl"; mk_transcript "$T" 130000 5m "ahoj" "x"
+run_prompt p5 "$T" "hi"; silent_prompt "prompt: 5m ttl silent"
+
+# --- check mode --------------------------------------------------------------
+# run_check <key> [env...]; sets OUT, CODE
+run_check() {
+  local k="$1"; shift
+  OUT="$(env "$@" bash "$HOOK" check "$k" "$SDATA" 2>/dev/null)"; CODE=$?
+}
+seed() { # <key> <age-seconds> <transcript>
+  mkdir -p "$SDATA"
+  echo "$(($(now_s) - $2)) 9" >"$(st ah-last "$1")"
+  printf '%s\n' "$3" >"$(st ah-path "$1")"
+  echo "$(now_s)" >"$(st ah-pending "$1")"
+}
+NOTHING="[honzapowers auto-handover] Nothing to do. Reply only: ok"
+echo "check"
+T="$TEST_ROOT/c1.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "x"
+seed c1 3300 "$T"; run_check c1
+case "$OUT" in "[honzapowers auto-handover] The prompt cache expires"*"honzapowers:handover"*) pass "check: due -> handover" ;; *) fail "check: due: $OUT" ;; esac
+[ -f "$(st ah-fired c1)" ] && [ ! -e "$(st ah-pending c1)" ] && pass "check: due sets fired, clears pending" || fail "check: due state"
+seed c2 1200 "$T"; run_check c2
+case "$OUT" in *"Not due yet"*"delay_minutes 35"*'name "auto-handover"'*"check 'c2'"*"reply only: ok"*|*"Not due yet"*"delay_minutes 35"*"check 'c2'"*"Reply only: ok"*) pass "check: reschedule at 20 min" ;; *) fail "check: reschedule: $OUT" ;; esac
+[ -f "$(st ah-pending c2)" ] && [ ! -e "$(st ah-fired c2)" ] && pass "check: reschedule writes pending, no fired" || fail "check: reschedule state"
+seed c3 3300 "$T"; echo 1 >"$(st ah-fired c3)"; run_check c3; assert_eq "check: fired -> nothing" "$NOTHING" "$OUT"
+seed c4 3300 "$T"; run_check c4 HONZAPOWERS_AUTO_HANDOVER=0; assert_eq "check: disabled -> nothing" "$NOTHING" "$OUT"
+run_check c5-missing; assert_eq "check: missing state -> nothing" "$NOTHING" "$OUT"
+T6="$TEST_ROOT/c6.jsonl"; mk_transcript "$T6" 100000 1h "ahoj" "x"
+seed c6 3300 "$T6"; run_check c6; assert_eq "check: below threshold -> nothing" "$NOTHING" "$OUT"
+# a wake turn must not move ah-last
+seed c7 3300 "$T"; run_check c7
+before="$(cat "$(st ah-last c7)")"
+T7="$TEST_ROOT/c7.jsonl"; mk_transcript "$T7" 130000 1h "ahoj" "[honzapowers auto-handover] wake: run bash x"
+run_stop "$(mk_input c7 "$T7")"
+assert_eq "check: stale wake does not move ah-last" "$before" "$(cat "$(st ah-last c7)")"
+
 summary test-auto-handover
