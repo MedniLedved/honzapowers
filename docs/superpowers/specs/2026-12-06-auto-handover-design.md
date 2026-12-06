@@ -1,6 +1,6 @@
 # Spec: automatický handover před vypršením cache
 
-**Stav:** návrh 2026-12-06 (čeká na schválení); kontrola 2026-12-06: 9 nálezů, opraveno 8, otázky 1, zamítnuto 0. · **Zdroj:** konverzace 2026-12-05/06 (zvolena varianta C, handover i nad 200k) · **Cílová verze:** 0.10.0 (mění výchozí policy, ručně vydaná)
+**Stav:** návrh 2026-12-06 (čeká na schválení); kontrola 2026-12-06: 9 nálezů, opraveno 8, otázky 1, zamítnuto 0; druhé kolo: 4 nálezy, opraveno 4. · **Zdroj:** konverzace 2026-12-05/06 (zvolena varianta C, handover i nad 200k) · **Cílová verze:** 0.10.0 (mění výchozí policy, ručně vydaná)
 
 ## 1. Záměr a proč
 Když uživatel od počítače odejde a vrátí se po vypršení prompt cache, další požadavek zapíše celý kontext znovu. Na předplatném s TTL 1 h to stojí 2× cenu vstupu za každý token kontextu, u 200k kontextu na Opus 5.5 asi 1,60 $ (nebo odpovídající část limitu). Dnes plugin handover jen **navrhne**, a to až po návratu (hook `session-start` při `resume`), kdy je zápis už zaplacený.
@@ -68,7 +68,7 @@ Při každém `Stop`:
 `user-prompt-submit` smaže `ah-fired-<key>` u každého promptu, který neobsahuje značku budicího textu (nová aktivita = nová pauza). Mazání stojí hned po výpočtu klíče a stavového adresáře, před čtením tokenů a před všemi brzkými `exit 0`, které na tokenech závisí; nepřidává čtení přepisu (timeout hooku 5 s). Bez jq, bez sítě, chyby končí tiše (jako ostatní hooky).
 
 ### 6.2 Budicí text (anglicky, AI-facing)
-Říká: cache vyprší asi za 5 minut a uživatel je pryč; pokud jde o noční běh `nocni-beh`, skonči jedním řádkem bez akce; jinak spusť skill `honzapowers:handover` v automatickém režimu; nic neplánuj; skonči jedním řádkem česky s cestou k souboru.
+Říká: cache vyprší asi za 5 minut a uživatel je pryč; pokud běží noční běh `nocni-beh` s poslední aktivitou do 3 h, skonči jedním řádkem bez akce (přerušená noc se nepotlačí); jinak spusť skill `honzapowers:handover` v automatickém režimu; nic neplánuj; skonči jedním řádkem česky s cestou k souboru.
 
 ### 6.3 Skill `handover`, automatický režim
 - `description`: doplnit spouštěč „or when the honzapowers auto-handover wake-up text asks for it“.
@@ -82,10 +82,10 @@ Při každém `Stop`:
 
 ### 6.4 Policy a návodné skilly
 Rozpočet 3 200 znaků, dnes 2 584; obě změny dohromady přidají asi 150. Cílové znění (test hledá fráze `auto-handover wake-up` v L10 i S5):
-- **L10:** `L10 After a break over ~1 h (cache expired), propose a handover and a fresh session. While the user works, a handover is only a proposal at a sensible point; pre-done comes first if code changed. Exception: the auto-handover wake-up runs it unasked (handover auto mode).`
+- **L10:** `L10 After a break over ~1 h (cache expired), propose a handover and a fresh session. While the user works, a handover is only a proposal at a sensible point; pre-done comes first if code changed. Exception: the auto-handover wake-up runs it unasked, without pre-done; changed code is recorded as unfinished.`
 - **S5:** `S5 Before a Superpowers plan's progress log is deleted, copy its decisions and open items into the handover; propose it (pre-done first), never start it unasked except on the auto-handover wake-up.`
 - `skills/skilly-kdy-ktery`: stejná výjimka u `handover`.
-- `skills/nocni-beh/SKILL.md`: budicí text auto-handoveru v běhu ukončit bez akce.
+- `skills/nocni-beh/SKILL.md`: budicí text auto-handoveru během noci s aktivitou do 3 h ukončit bez akce.
 - `docs/pouziti.md`, `README.md`: česky popsat chování a proměnné `HONZAPOWERS_AUTO_HANDOVER`, `_TOKENS`, `_MIN`.
 
 ### 6.5 Cloud (podle spiku)
@@ -94,14 +94,14 @@ Rozpočet 3 200 znaků, dnes 2 584; obě změny dohromady přidají asi 150. Cí
 
 Plán se píše až po spiku 7.1; když spike neprojde, plán se nepíše a návrh se vrací uživateli. Plán pokryje jen část A (lokální i cloud odpočet, policy, skilly, testy). Omezená varianta B v cloudu není součástí plánu; pokud ji spike vyžádá, přijde jako samostatný návrh.
 
-## 7. Spike (před plánem, zahodí se)
+## 7. Spike (zahodí se; 7.1 blokuje plán, 7.2 ne: rozhoduje jen o cloudové doplňce podle § 6.5)
 1. **Lokální `asyncRewake`:** nejdřív ověřit, že je v kontejneru `claude` a je přihlášený (`claude --version`, krátký neinteraktivní dotaz). Když ne, body (a) až (e) označit jako neověřené, uživateli nic nespouštět a navrhnout mu postup (zdokumentovaný model a testy odpočtu s falešným hookem). Pak v tomto kontejneru s claude CLI v `tmux` a testovacím hookem s krátkým odpočtem ověřit, (a) zda dlouhý `asyncRewake` hook ruší timeout hooku a jak ho nastavit, (b) že exit 2 probudí nečinnou session a text dojde Claudovi, (c) co se stane s odpočtem, když uživatel mezitím napíše, (d) zda probuzení spouští `UserPromptSubmit` a `Stop`, (e) že `run-hook.cmd` předá exit 2 a stderr beze změny a co Claude Code zapisuje do přepisu za 2 min nečinnosti po `Stop`. Uživatel nic nespouští.
    Když `asyncRewake` hook timeout neobejde (55 min nevydrží), návrh se mění: probudit nečinnou session lokálně umí jen `ScheduleWakeup`/`CronCreate` z modelu, tedy varianta B i lokálně. Pak se vrátím k uživateli s upraveným návrhem.
 2. **Přežití cloud kontejneru:** v této session pustit na pozadí proces, který každou minutu zapisuje čas do souboru, a přes `send_later` se probudit za 60 min; podle souboru zjistit, zda kontejner (a proces) běžel celou dobu.
 
 ## 8. Testy a ověření
-- Nový `tests/test-auto-handover.sh` se smyšlenými přepisy a odpočtem v sekundách (testovací proměnná): pod prahem nic; TTL 5 min nic; nahrazení starého odpočtu novým; aktivita zruší odpočet; `ah-fired` brání druhému handoveru; prompt `ah-fired` smaže; po uplynutí exit 2 a budicí text na stderr.
-- `tests/test-components.sh`: rozpočet policy, popis skillu handover.
+- Nový `tests/test-auto-handover.sh` se smyšlenými přepisy a odpočtem v sekundách (testovací proměnná): pod prahem nic; TTL 5 min nic; nahrazení starého odpočtu novým; aktivita zruší odpočet; `ah-fired` brání druhému handoveru; běžný prompt `ah-fired` smaže, prompt se značkou budicího textu ne; `Stop` po handoverovém tahu nespustí odpočet; noc `běží` s aktivitou do 3 h potlačí, starší ne; po uplynutí exit 2 a budicí text na stderr.
+- `tests/test-components.sh`: rozpočet policy, fráze `auto-handover wake-up` v L10 i S5, popis skillu handover.
 - `bash tests/run-tests.sh` ⇒ `ALL PASS`; `claude plugin validate --strict .`; shoda verze v `plugin.json` a marketplace.
 
 ## 9. Ponecháno stavitelovi
