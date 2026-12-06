@@ -176,7 +176,7 @@ T="$TEST_ROOT/s12.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
 IN="$(mk_input s12 "$T")"
 ( env HONZAPOWERS_AUTO_HANDOVER_SECS=4 HONZAPOWERS_AUTO_HANDOVER_POLL=3 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c12" ) &
 wait_for "$(st ah-arm s12)" || fail "stop: hook never armed"
-printf '{"type":"assistant","message":{"usage":{"input_tokens":1}}}\n' >>"$T"
+printf '{"type":"assistant","message":{"content":"late write without usage"}}\n' >>"$T"
 wait
 assert_eq "stop: no self-cancel after late transcript write" 2 "$(cat "$TEST_ROOT/c12")"
 
