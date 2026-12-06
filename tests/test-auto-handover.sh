@@ -174,7 +174,7 @@ wait
 assert_eq "stop: transcript growth cancels" 0 "$(cat "$TEST_ROOT/c11")"
 T="$TEST_ROOT/s12.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
 IN="$(mk_input s12 "$T")"
-( env HONZAPOWERS_AUTO_HANDOVER_SECS=3 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c12" ) &
+( env HONZAPOWERS_AUTO_HANDOVER_SECS=4 HONZAPOWERS_AUTO_HANDOVER_POLL=3 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c12" ) &
 wait_for "$(st ah-arm s12)" || fail "stop: hook never armed"
 printf '{"type":"assistant","message":{"usage":{"input_tokens":1}}}\n' >>"$T"
 wait
