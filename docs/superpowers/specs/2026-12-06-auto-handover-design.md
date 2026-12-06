@@ -55,12 +55,14 @@ Registrace v `hooks/hooks.json`: událost `Stop`, `"asyncRewake": true`, timeout
 
 Při každém `Stop`:
 1. Vypnuto (`HONZAPOWERS_AUTO_HANDOVER=0`) → konec.
-2. Klíč session jako v `user-prompt-submit`. Stavový adresář `CLAUDE_PLUGIN_DATA` (stejný fallback).
+2. Vstup hooku `Stop` má `session_id` a `transcript_path` (společná pole všech hooků). Klíč session a stavový adresář `CLAUDE_PLUGIN_DATA` jako v `user-prompt-submit`.
+   Noční běh: když v `docs/handover/` existuje noční soubor ve stavu `běží`, konec (rozhodnutí stavitele; budicí text má tutéž kontrolu jako pojistku).
 3. Existuje `ah-fired-<key>` (handover v této pauze už proběhl) → konec. Tím odpadá smyčka: `Stop` po handoverovém tahu nic nespustí.
-4. Kontext z `last_context_tokens` < práh (`HONZAPOWERS_AUTO_HANDOVER_TOKENS`, výchozí 80000) → konec.
+   Pojistka nezávislá na tom, zda probuzení spouští `UserPromptSubmit`: když poslední zpráva v přepisu obsahuje značku budicího textu, nic nespouštět.
+4. Kontext z existující funkce `last_context_tokens` (`hooks/lib/usage.sh`) < práh (`HONZAPOWERS_AUTO_HANDOVER_TOKENS`, výchozí 80000) → konec.
 5. TTL z posledního záznamu s `cache_creation`: `ephemeral_1h_input_tokens > 0` → 1 h; `ephemeral_5m > 0` → 5 min; nic → neznámé. Jen 1 h pokračuje (nová funkce v `hooks/lib/usage.sh`).
 6. Zapíše `ah-arm-<key>` = jedinečný token (čas + PID) a velikost přepisu.
-7. Čeká po minutách do `HONZAPOWERS_AUTO_HANDOVER_MIN` (výchozí 55). Každou minutu: token v `ah-arm` už není jeho → konec (novější odpočet ho nahradil; žije tak nejvýš jeden). Přepis se zvětšil → konec (aktivita).
+7. Čeká po minutách do `HONZAPOWERS_AUTO_HANDOVER_MIN` (výchozí 55). Každou minutu: token v `ah-arm` už není jeho → konec (novější odpočet ho nahradil; žije tak nejvýš jeden). Přepis se zvětšil → konec (aktivita). Velikost přepisu je záměrně hrubé měřítko: dokončený úkol na pozadí ji zvětší a zruší odpočet, ale jeho tah skončí dalším `Stop`, který odpočet založí znovu.
 8. Po uplynutí: zapíše `ah-fired-<key>`, vypíše budicí text na stderr, exit 2.
 
 `user-prompt-submit` při každém promptu smaže `ah-fired-<key>` (nová aktivita = nová pauza). Bez jq, bez sítě, chyby končí tiše (jako ostatní hooky).
@@ -88,8 +90,11 @@ Při každém `Stop`:
 - Kontejner přežije 56 min nečinnosti → nic navíc.
 - Nepřežije → samostatný krátký návrh omezené varianty B (jedno probuzení `send_later` na pauzu, jen ≥ 80k, probuzení si ověří aktuálnost a jinak skončí jedním řádkem) předložený uživateli před plánem. Do té doby se cloud chová jako dnes plus odpočet, který může zaniknout.
 
+Plán pokryje jen část A (lokální i cloud odpočet, policy, skilly, testy). Omezená varianta B v cloudu není součástí plánu; pokud ji spike vyžádá, přijde jako samostatný návrh.
+
 ## 7. Spike (před plánem, zahodí se)
-1. **Lokální `asyncRewake`:** v tomto kontejneru s claude CLI v `tmux` a testovacím hookem s krátkým odpočtem ověřit, (a) zda dlouhý `asyncRewake` hook ruší timeout hooku a jak ho nastavit, (b) že exit 2 probudí nečinnou session a text dojde Claudovi, (c) co se stane s odpočtem, když uživatel mezitím napíše. Uživatel nic nespouští.
+1. **Lokální `asyncRewake`:** v tomto kontejneru s claude CLI v `tmux` a testovacím hookem s krátkým odpočtem ověřit, (a) zda dlouhý `asyncRewake` hook ruší timeout hooku a jak ho nastavit, (b) že exit 2 probudí nečinnou session a text dojde Claudovi, (c) co se stane s odpočtem, když uživatel mezitím napíše, (d) zda probuzení spouští `UserPromptSubmit` a `Stop`. Uživatel nic nespouští.
+   Když `asyncRewake` hook timeout neobejde (55 min nevydrží), návrh se mění: probudit nečinnou session lokálně umí jen `ScheduleWakeup`/`CronCreate` z modelu, tedy varianta B i lokálně. Pak se vrátím k uživateli s upraveným návrhem.
 2. **Přežití cloud kontejneru:** v této session pustit na pozadí proces, který každou minutu zapisuje čas do souboru, a přes `send_later` se probudit za 60 min; podle souboru zjistit, zda kontejner (a proces) běžel celou dobu.
 
 ## 8. Testy a ověření
