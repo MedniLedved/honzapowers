@@ -34,8 +34,18 @@ Nový poznatek patří tam, kde platí: jednorázové věci nikam, projektové d
 - **Nikdy:** `docs/learnings.md` je soubor správce pluginu, uživatel ho nepíše a skilly ho nemění.
 - **Osobní přehled `poznatky.md`:** soubor v osobním pluginu s obecnými poznatky napříč projekty. Hook do kontextu vloží jen jeho cestu, ne obsah. Vyžaduje šablonu `honzapowers-sablona` 0.3.0 ([PR](https://github.com/MedniLedved/honzapowers-sablona/pull/8)); postup aktualizace existující kopie popisuje README šablony.
 
+## Automatický handover před vypršením cache
+Cache promptu s TTL 1 h po hodině nečinnosti vyprší a obnova session pak stojí zbytečně moc. Proto plugin sám napíše handover v 55. minutě nečinnosti, pokud je kontext aspoň 120k tokenů a cache má TTL 1 h.
+- **Lokálně:** hook `Stop` (`asyncRewake`, `timeout` 3600) čeká na pozadí; když do 55 minut nepřijde nový prompt ani nic nepřibude v přepisu, probudí session a ta spustí `handover` v automatickém režimu. Soubor se jen zapíše, necommituje; v posledním řádku je otázka na commit. Plných 55 minut je ověřeno jen nepřímo (spike s čekáním 700 s).
+- **V cloudu:** hook `UserPromptSubmit` požádá model, aby na konci tahu zavolal `send_later` na 55 minut; po probuzení skript `check` rozhodne, zda handover spustit, naplánovat znovu (uživatel mezitím pracoval), nebo nedělat nic. Kontext se měří z přepisu před aktuálním promptem, takže první naplánování přijde nejdřív v tahu po překročení prahu. Handover se commitne a pushne jen na pracovní nebo přidělenou větev.
+- **Nikdy:** v nočním běhu (`nocni-beh`), při TTL 5 min a pod prahem. Bez `pre-done`: změněný kód je v handoveru označen jako rozpracovaný.
+- **Souběh s idle compaction:** lokálně může po hodině proběhnout i ta (~0,2 $); handover se dělá i tak.
+- Po návratu založ novou session s předávací větou z oddílu Další krok.
+
 ## Nastavení
-- `HONZAPOWERS_HANDOVER_TOKENS` – práh prvního návrhu handoveru (výchozí 250000).
+- `HONZAPOWERS_AUTO_HANDOVER` – `0` vypne automatický handover.
+- `HONZAPOWERS_AUTO_HANDOVER_TOKENS` – nejnižší kontext pro automatický handover (výchozí 120000).
+- `HONZAPOWERS_AUTO_HANDOVER_MIN` – minuty nečinnosti do handoveru (výchozí 55).- `HONZAPOWERS_HANDOVER_TOKENS` – práh prvního návrhu handoveru (výchozí 250000).
 - `HONZAPOWERS_HANDOVER_STEP` – další upozornění po tolika tokenech (výchozí 50000).
 - `HONZAPOWERS_RESUME_TOKENS` – po `resume` nebo `fork` s vypršenou cache promptu a kontextem aspoň tolik tokenů hook navrhne handover a novou session (výchozí 50000).
 - Starší proměnné `LEAN_WORKFLOW_*` fungují jako záloha.

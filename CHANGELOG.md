@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 — 2026-12-06
+- **Automatický handover před vypršením cache.** Po 55 minutách nečinnosti (kontext aspoň 120k tokenů, cache s TTL 1 h) plugin sám spustí `handover` v automatickém režimu: bez otázek a bez `pre-done`, změněný kód zapíše jako rozpracovaný. Lokálně to dělá hook `Stop` s `asyncRewake`, v cloudu jedno probuzení přes `send_later` (hook `UserPromptSubmit` požádá model o naplánování, skript `check` rozhodne). Nikdy v nočním běhu. Vypnutí `HONZAPOWERS_AUTO_HANDOVER=0`, práh `HONZAPOWERS_AUTO_HANDOVER_TOKENS`, minuty `HONZAPOWERS_AUTO_HANDOVER_MIN`.
+- **Policy:** `L10` a `S5` mají výjimku pro automatické probuzení (mění výchozí policy, proto vydání ručně).
+- **Skill `handover`:** nový automatický režim (`skills/handover/auto.md`). `nocni-beh` a `skilly-kdy-ktery` o výjimce vědí.
+
 ## 0.9.4 — 2026-11-30
 - **`handover`:** předávací věta přezakládá přidělenou větev jen tehdy, když na ní nezanikne vlastní commit (`git rev-list --count HEAD ^origin/<branch> ^origin/HEAD` = 0); jinak nic nepřepíše a zeptá se. Dřív to záleželo na úsudku modelu a mělký klon mohl vést ke zbytečnému resetu.
 - Policy a hooky beze změny.

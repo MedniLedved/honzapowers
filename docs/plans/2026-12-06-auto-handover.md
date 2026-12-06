@@ -165,8 +165,8 @@ Cílové znění (doslova):
 **Files:**
 - Modify: `docs/pouziti.md` (proměnné `HONZAPOWERS_AUTO_HANDOVER`, `_TOKENS`, `_MIN`; chování lokálně a v cloudu; souběh s idle compaction), `README.md` (jedna věta v přehledu), `CHANGELOG.md` (`0.10.0`), `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` (`0.10.0`), spec (`**Stav provedení:**` až po vydání), tento plán (zaškrtávání)
 
-- [ ] **Step 1:** Doplnit dokumentaci česky a verzi `0.10.0`.
-- [ ] **Step 2:** `bash tests/run-tests.sh` → `ALL PASS`; `claude plugin validate --strict .` → bez chyb.
+- [x] **Step 1:** Doplnit dokumentaci česky a verzi `0.10.0`.
+- [x] **Step 2:** `bash tests/run-tests.sh` → `ALL PASS`; `claude plugin validate --strict .` → bez chyb.
 - [ ] **Step 3:** `pre-done` (architektonická změna a sdílené rozhraní hooků, podle skilly-kdy-ktery) a oprava nálezů.
 - [ ] **Step 4:** Commit `release: 0.10.0 – automatický handover před vypršením cache`, push, draft PR. Merge a tag jsou brána uživatele (`docs/vydani.md`).
 
