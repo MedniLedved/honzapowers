@@ -178,11 +178,17 @@ for w in "Jak spustit noc (3 kroky, asi 2 minuty)" "1. Otevři novou session." "
 done
 ! grep -rqiE 'Štafeta|relay|create_new_session_on_fire|create_session|fire_trigger|hand-created' "$N" && pass "nocni-beh: no relay or tool-made session" || fail "nocni-beh: still relay or tool-made session"
 has_all beh.md "## Start" "create_trigger" "fires every hour" "effort cannot be set on a scheduled task" "ask the user once" \
-  "Noc běží. Okno můžeš zavřít" "before the earliest start, create the wake-up task" "If the skill honzapowers:nocni-beh is not available" \
+  "Noc běží. Okno můžeš zavřít" "the wake-up task starts the night" "If the skill honzapowers:nocni-beh is not available" \
   "subagent" "does not commit or push" "at most 15 lines" "runs the plan's verification command again" "ends the run"
 s="$(grep -n '^## Start' "$N/beh.md" | cut -d: -f1)"; w="$(grep -n '^## Wake-up' "$N/beh.md" | cut -d: -f1)"
 [ -n "$s" ] && [ -n "$w" ] && [ "$s" -lt "$w" ] && pass "nocni-beh beh.md: start before wake-up" || fail "nocni-beh beh.md: no start before wake-up"
 ! grep -q '^## Hand-off' "$N/beh.md" && pass "nocni-beh beh.md: no relay section" || fail "nocni-beh beh.md: relay section left"
+# pre-done 0.10.5: early start still creates the wake-up task, no orphan task, skill-missing fallback disables the task,
+# subagent skips the plan's commit steps, wake-up text written out
+has_all beh.md "Start before the earliest start: do not take the lock" "Before creating the task, disable a task whose ID is already in" \
+  "disable this scheduled task" "skip the plan's own commit and push steps" "only the allowed files changed" "Wake-up text:"
+! grep -qF 'the last session does it' "$N/beh.md" && ! grep -qF 'proof that the fire works' "$N/beh.md" && pass "nocni-beh beh.md: no relay-era wording" || fail "nocni-beh beh.md: relay-era wording"
+has_all rano.md "never pasted the start text"
 # deferred minors: latest end time on wake-up, lost work in a new container, trial fire on the fallback path, precise morning pins
 has_all beh.md "Past the latest end time" "record the lost piece under risks"
 # code review: night file lives on the output branch, lock holds, latest end time asked, interrupted night in the morning
