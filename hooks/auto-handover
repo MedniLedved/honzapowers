@@ -72,7 +72,12 @@ mode_stop() {
     arm="$(head -c 100 "$state_dir/ah-arm-$key" 2>/dev/null)"
     [ "$arm" = "$token" ] || exit 0
     cur="$(line_count "$transcript")"
-    if [ -z "$base" ]; then base="$cur"; elif [ "$cur" -gt "$base" ]; then exit 0; fi
+    if [ -z "$base" ]; then
+      base="$cur"
+      printf '%s\n' "$base" >"$state_dir/ah-base-$key" 2>/dev/null
+    elif [ "$cur" -gt "$base" ]; then
+      exit 0
+    fi
   done
   date +%s >"$state_dir/ah-fired-$key" 2>/dev/null
   ah_handover_text >&2

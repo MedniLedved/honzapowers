@@ -151,26 +151,31 @@ run_stop "$(mk_input s9 "$T")"
 assert_eq "stop: user prompt clears fired: exit" 2 "$CODE"
 [ "$(cat "$(st ah-fired s9)")" != 1 ] && pass "stop: user prompt clears fired (rewritten)" || fail "stop: ah-fired still old"
 
+wait_for() { # <file> [tries x 50 ms]; succeeds once the file exists
+  local n=0
+  while [ ! -e "$1" ] && [ "$n" -lt "${2:-400}" ]; do sleep 0.05; n=$((n + 1)); done
+  [ -e "$1" ]
+}
 echo "stop: superseded sleeper and transcript growth"
 T="$TEST_ROOT/s10.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
 IN="$(mk_input s10 "$T")"
 ( env HONZAPOWERS_AUTO_HANDOVER_SECS=4 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c10a" ) &
-sleep 1
+wait_for "$(st ah-arm s10)" || fail "stop: first sleeper never armed"
 env HONZAPOWERS_AUTO_HANDOVER_SECS=4 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1
 assert_eq "stop: superseded sleeper: second" 2 "$?"
 wait
 assert_eq "stop: superseded sleeper exits 0" 0 "$(cat "$TEST_ROOT/c10a")"
 T="$TEST_ROOT/s11.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
 IN="$(mk_input s11 "$T")"
-( env HONZAPOWERS_AUTO_HANDOVER_SECS=4 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c11" ) &
-sleep 1.5
+( env HONZAPOWERS_AUTO_HANDOVER_SECS=8 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c11" ) &
+wait_for "$(st ah-base s11)" || fail "stop: first round never recorded its baseline"
 printf '{"type":"assistant","message":{"usage":{"input_tokens":1}}}\n' >>"$T"
 wait
 assert_eq "stop: transcript growth cancels" 0 "$(cat "$TEST_ROOT/c11")"
 T="$TEST_ROOT/s12.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
 IN="$(mk_input s12 "$T")"
-( env HONZAPOWERS_AUTO_HANDOVER_SECS=2 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c12" ) &
-sleep 0.3
+( env HONZAPOWERS_AUTO_HANDOVER_SECS=3 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1; echo $? >"$TEST_ROOT/c12" ) &
+wait_for "$(st ah-arm s12)" || fail "stop: hook never armed"
 printf '{"type":"assistant","message":{"usage":{"input_tokens":1}}}\n' >>"$T"
 wait
 assert_eq "stop: no self-cancel after late transcript write" 2 "$(cat "$TEST_ROOT/c12")"
@@ -277,13 +282,13 @@ SH
 chmod +x "$SHIM/date"
 T="$TEST_ROOT/j1.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "pokracuj"
 IN="$(mk_input j1 "$T")"
-( sleep 1.5; : >"$TEST_ROOT/jump" ) &
+( wait_for "$(st ah-arm j1)"; : >"$TEST_ROOT/jump" ) &
 s0="$(now_ms)"
-env PATH="$SHIM:$PATH" HONZAPOWERS_AUTO_HANDOVER_SECS=6 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1
+env PATH="$SHIM:$PATH" HONZAPOWERS_AUTO_HANDOVER_SECS=12 HONZAPOWERS_AUTO_HANDOVER_POLL=1 bash "$HOOK" stop <"$IN" >/dev/null 2>&1
 jc=$?; js=$((($(now_ms) - s0) / 1000))
 wait
 rm -f "$TEST_ROOT/jump"
 assert_eq "stop: clock jump fires: exit" 2 "$jc"
-[ "$js" -lt 4 ] && pass "stop: clock jump fires early (${js}s)" || fail "stop: clock jump ignored (${js}s)"
+[ "$js" -lt 9 ] && pass "stop: clock jump fires early (${js}s)" || fail "stop: clock jump ignored (${js}s)"
 
 summary test-auto-handover
