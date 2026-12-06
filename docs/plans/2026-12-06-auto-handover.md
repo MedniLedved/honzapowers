@@ -175,3 +175,9 @@ Cílové znění (doslova):
 - [ ] **Step 1:** Po merge a tagu v nové cloud session s kontextem ≥ 120k (nebo s `HONZAPOWERS_AUTO_HANDOVER_TOKENS` sníženým v prostředí) nechat session 60 min nečinnou.
 - [ ] **Step 2:** Ověřit: v repu je commit handoveru s prvním řádkem `Automatický handover v nečinnosti` do ~57 min od posledního tahu; v přepisu je jen jedno probuzení s `HANDOVER`; žádné další probuzení do návratu uživatele (`list_triggers` bez aktivní úlohy `auto-handover`).
 - [ ] **Step 3:** Výsledek zapsat do spec § 10 a plán označit `**Stav provedení:** hotovo`.
+
+### Task 7: Oprava po testu 0.10.0 – cloudové naplánování i z hooku `Stop`
+Test po vydání ukázal, že session s jediným promptem a jedním dlouhým tahem, který práh překročil, probuzení nenaplánuje (`UserPromptSubmit` měří kontext před promptem).
+- [x] **Step 1:** Testy `stop cloud:` v `tests/test-auto-handover.sh` (arm, pending blokuje, stará pending přeplánuje, tiché případy, vlastní zpětná vazba se nepočítá) – FAIL.
+- [x] **Step 2:** `hooks/auto-handover` (cloud větev v `stop`), společné funkce v `hooks/lib/auto-handover.sh` – PASS.
+- [x] **Step 3:** verze `0.10.1`, `CHANGELOG.md`, `docs/pouziti.md`; `bash tests/run-tests.sh` ⇒ `ALL PASS`.

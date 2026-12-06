@@ -31,6 +31,7 @@ ah_last_prompt_kind() { # $1 = transcript; prints wake | other | user | nothing
         *) printf other ;;
       esac ;;
     "$AH_MARKER"*) printf wake ;;
+    "Stop hook feedback"*"$AH_MARKER"*) printf wake ;; # our own cloud arming turn
     *) printf user ;;
   esac
 }
@@ -68,4 +69,21 @@ ah_handover_text() {
 
 ah_wake_message() { # <key> <state_dir>
   printf '%s' "$AH_MARKER wake: run bash '${AH_LIB_DIR%/lib}/auto-handover' check '$1' '$2' and do exactly what it prints."
+}
+
+ah_pending_fresh() { # <state_dir> <key>; succeeds while a wake-up is expected (not overdue by 10 min)
+  local p=0 now
+  [ -f "$1/ah-pending-$2" ] && p="$(head -c 20 "$1/ah-pending-$2" 2>/dev/null)"
+  case "$p" in '' | *[!0-9]*) p=0 ;; esac
+  now="$(date +%s)"
+  [ "$p" -gt 0 ] && [ "$p" -ge $((now - 600)) ]
+}
+
+ah_schedule_text() { # <key> <state_dir>; the instruction to schedule the single cloud wake-up
+  printf '%s' "$AH_MARKER At the end of this turn, after your answer, call send_later once with delay_minutes $AH_MIN, name \"auto-handover\", and exactly this message: $(ah_wake_message "$1" "$2") Do not mention it to the user."
+}
+
+ah_arm_pending() { # <state_dir> <key>; records when the wake-up should arrive
+  mkdir -p "$1" 2>/dev/null || return 1
+  printf '%s\n' $(($(date +%s) + AH_MIN * 60)) >"$1/ah-pending-$2" 2>/dev/null
 }

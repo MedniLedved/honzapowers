@@ -5,7 +5,8 @@
 #        waits in the background; when the user has been away for AUTO_HANDOVER_MIN
 #        minutes and the prompt cache (TTL 1 h) is about to expire it exits 2,
 #        which wakes the session with a handover request on stderr.
-# prompt (UserPromptSubmit, cloud only) and check: see below.
+# prompt (UserPromptSubmit, cloud only) and, in the cloud, stop itself: ask the model to schedule
+#        one send_later wake-up; check (run by the model after the wake-up) decides.
 # Never prints transcript or prompt content. No network, no jq, state only in
 # CLAUDE_PLUGIN_DATA (fallback: private per-user temp dir).
 set -u
@@ -59,8 +60,16 @@ mode_stop() {
   printf '%s %s\n' "$now" "$(line_count "$transcript")" >"$state_dir/ah-last-$key" 2>/dev/null
   printf '%s\n' "$transcript" >"$state_dir/ah-path-$key" 2>/dev/null
   printf '%s\n' "$token" >"$state_dir/ah-arm-$key" 2>/dev/null
-  [ "${CLAUDE_CODE_REMOTE:-}" = true ] && exit 0
   [ -e "$state_dir/ah-fired-$key" ] && exit 0
+  if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    # Cloud: one long turn can cross the threshold with no later prompt, so the
+    # prompt hook never sees it. Block this Stop once to have the wake-up scheduled.
+    ah_pending_fresh "$state_dir" "$key" && exit 0
+    ah_eligible "$transcript" "$state_dir" "$key" || exit 0
+    ah_arm_pending "$state_dir" "$key" || exit 0
+    printf '{"decision":"block","reason":"%s"}\n' "$(escape_for_json "$(ah_schedule_text "$key" "$state_dir")")"
+    exit 0
+  fi
   ah_eligible "$transcript" "$state_dir" "$key" || exit 0
   # Wait in polls. The line-count baseline is taken in the first round: the
   # transcript is still being appended to right after Stop.
@@ -91,18 +100,11 @@ mode_prompt() { # cloud only: ask the model to schedule one wake-up with send_la
     *'"prompt":"<task-notification>'* | *"$AH_MARKER"*) exit 0 ;;
   esac
   [ -n "$transcript" ] && [ -f "$transcript" ] && [ -n "$key" ] || exit 0
-  local now pending=0 msg text
-  now="$(date +%s)"
-  [ -f "$state_dir/ah-pending-$key" ] && pending="$(head -c 20 "$state_dir/ah-pending-$key" 2>/dev/null)"
-  case "$pending" in '' | *[!0-9]*) pending=0 ;; esac
-  [ "$pending" -ge $((now - 600)) ] && [ "$pending" -gt 0 ] && exit 0
+  ah_pending_fresh "$state_dir" "$key" && exit 0
   ah_eligible "$transcript" "$state_dir" "$key" || exit 0
-  mkdir -p "$state_dir" 2>/dev/null || exit 0
-  printf '%s\n' $((now + AH_MIN * 60)) >"$state_dir/ah-pending-$key" 2>/dev/null
-  msg="$(ah_wake_message "$key" "$state_dir")"
-  text="$AH_MARKER At the end of this turn, after your answer, call send_later once with delay_minutes $AH_MIN, name \"auto-handover\", and exactly this message: $msg Do not mention it to the user."
+  ah_arm_pending "$state_dir" "$key" || exit 0
   printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}\n' \
-    "$(escape_for_json "$text")"
+    "$(escape_for_json "$(ah_schedule_text "$key" "$state_dir")")"
   exit 0
 }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 — 2026-12-06
+- **Auto-handover v cloudu:** naplánování probuzení přešlo i na hook `Stop`. Dřív ho zakládal jen `UserPromptSubmit`, který měří kontext před novým promptem, takže session s jedním zadáním a jedním dlouhým tahem, který práh překročil, probuzení nikdy nenaplánovala (zjištěno testem po vydání 0.10.0). Teď `Stop` po tahu, kdy je session způsobilá a nic nečeká, jednou zablokuje a požádá model o `send_later`; přibude jeden krátký tah. `UserPromptSubmit` zůstává jako záloha.
+- Policy beze změny.
+
 ## 0.10.0 — 2026-12-06
 - **Automatický handover před vypršením cache.** Po 55 minutách nečinnosti (kontext aspoň 120k tokenů, cache s TTL 1 h) plugin sám spustí `handover` v automatickém režimu: bez otázek a bez `pre-done`, změněný kód zapíše jako rozpracovaný. Lokálně to dělá hook `Stop` s `asyncRewake`, v cloudu jedno probuzení přes `send_later` (hook `UserPromptSubmit` požádá model o naplánování, skript `check` rozhodne). Nikdy v nočním běhu. Vypnutí `HONZAPOWERS_AUTO_HANDOVER=0`, práh `HONZAPOWERS_AUTO_HANDOVER_TOKENS`, minuty `HONZAPOWERS_AUTO_HANDOVER_MIN`.
 - **Policy:** `L10` a `S5` mají výjimku pro automatické probuzení (mění výchozí policy, proto vydání ručně).

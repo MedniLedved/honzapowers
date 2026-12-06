@@ -50,6 +50,7 @@ assert_eq "kind: user" "user" "$(kind 'pokracuj')"
 assert_eq "kind: wake (task-notification)" "wake" "$(kind '<task-notification>Stop hook feedback: [honzapowers auto-handover] cache</task-notification>')"
 assert_eq "kind: wake (plain marker)" "wake" "$(kind '[honzapowers auto-handover] wake: run bash x')"
 assert_eq "kind: wake (queued-remote)" "wake" "$(kind '<task-notification><type>queued-remote-notifications</type></task-notification>')"
+assert_eq "kind: wake (stop hook feedback)" "wake" "$(kind 'Stop hook feedback: [honzapowers auto-handover] At the end')"
 assert_eq "kind: other" "other" "$(kind '<task-notification>build done</task-notification>')"
 { user_line "pokracuj"; asst_line 130000 1h
   printf '{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"x"}]}}\n'; } >"$T"
@@ -290,5 +291,52 @@ wait
 rm -f "$TEST_ROOT/jump"
 assert_eq "stop: clock jump fires: exit" 2 "$jc"
 [ "$js" -lt 9 ] && pass "stop: clock jump fires early (${js}s)" || fail "stop: clock jump ignored (${js}s)"
+
+# --- cloud: the Stop hook arms the wake-up (a single long turn crosses the threshold) ---
+# run_stop_cloud <session> <transcript> [env VAR=val ...]; sets OUT (stdout), CODE, DEC (decision), REASON
+run_stop_cloud() {
+  local sess="$1" tr="$2" in
+  shift 2
+  in="$(mk_input "$sess" "$tr")"
+  OUT="$(env CLAUDE_CODE_REMOTE=true "$@" bash "$HOOK" stop <"$in" 2>/dev/null)"
+  CODE=$?
+  DEC=""; REASON=""
+  [ -z "$OUT" ] && return
+  REASON="$(printf '%s' "$OUT" | node -e '
+    let s = "";
+    process.stdin.on("data", d => (s += d)).on("end", () => {
+      try { const j = JSON.parse(s); if (j.decision !== "block") process.exit(2); process.stdout.write(j.reason); }
+      catch (e) { process.exit(3); }
+    });' 2>/dev/null)"
+  DEC=$?
+}
+echo "stop cloud: arms the wake-up when eligible"
+T="$TEST_ROOT/k1.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "udelej audit"
+run_stop_cloud k1 "$T"
+assert_eq "stop cloud: exit" 0 "$CODE"
+assert_eq "stop cloud: block decision (0 = valid block json)" 0 "$DEC"
+for needle in "send_later" "delay_minutes 55" "check 'k1'" "[honzapowers auto-handover]"; do
+  case "$REASON" in *"$needle"*) pass "stop cloud: reason has '$needle'" ;; *) fail "stop cloud: reason lacks '$needle': $REASON" ;; esac
+done
+[ -f "$(st ah-pending k1)" ] && [ -f "$(st ah-last k1)" ] && pass "stop cloud: ah-pending and ah-last written" || fail "stop cloud: state"
+run_stop_cloud k1 "$T"; [ -z "$OUT" ] && [ "$CODE" -eq 0 ] && pass "stop cloud: pending blocks a second arming" || fail "stop cloud: second arming: ${OUT:0:100}"
+echo $(($(now_s) - 700)) >"$(st ah-pending k1)"
+run_stop_cloud k1 "$T"; assert_eq "stop cloud: stale pending re-arms" 0 "$DEC"
+echo "stop cloud: silent cases"
+T="$TEST_ROOT/k2.jsonl"; mk_transcript "$T" 100000 1h "ahoj" "x"
+run_stop_cloud k2 "$T"; [ -z "$OUT" ] && pass "stop cloud: below threshold silent" || fail "stop cloud: below threshold: $OUT"
+T="$TEST_ROOT/k3.jsonl"; mk_transcript "$T" 130000 5m "ahoj" "x"
+run_stop_cloud k3 "$T"; [ -z "$OUT" ] && pass "stop cloud: 5m ttl silent" || fail "stop cloud: 5m ttl: $OUT"
+T="$TEST_ROOT/k4.jsonl"; mk_transcript "$T" 130000 1h "honzapowers:nocni-beh" "x"
+run_stop_cloud k4 "$T"; [ -z "$OUT" ] && pass "stop cloud: night silent" || fail "stop cloud: night: $OUT"
+T="$TEST_ROOT/k5.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "x"
+run_stop_cloud k5 "$T" HONZAPOWERS_AUTO_HANDOVER=0; [ -z "$OUT" ] && pass "stop cloud: disabled silent" || fail "stop cloud: disabled: $OUT"
+T="$TEST_ROOT/k6.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "<task-notification>done</task-notification>"
+echo 1 >"$(st ah-fired k6)"
+run_stop_cloud k6 "$T"; [ -z "$OUT" ] && pass "stop cloud: fired silent" || fail "stop cloud: fired: $OUT"
+T="$TEST_ROOT/k7.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "[honzapowers auto-handover] wake: run bash x"
+run_stop_cloud k7 "$T"; [ -z "$OUT" ] && [ ! -e "$(st ah-pending k7)" ] && pass "stop cloud: wake turn silent, no arming" || fail "stop cloud: wake turn: $OUT"
+T="$TEST_ROOT/k8.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "Stop hook feedback: [honzapowers auto-handover] At the end of this turn"
+run_stop_cloud k8 "$T"; [ -z "$OUT" ] && pass "stop cloud: own feedback turn does not re-arm" || fail "stop cloud: feedback turn: $OUT"
 
 summary test-auto-handover
