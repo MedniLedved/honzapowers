@@ -40,6 +40,12 @@
             "shell": "bash",
             "timeout": 3600,
             "asyncRewake": true
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" auto-handover stop-cloud",
+            "shell": "bash",
+            "timeout": 5
           }
         ]
       }

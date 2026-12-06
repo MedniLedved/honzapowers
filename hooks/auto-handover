@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # honzapowers auto-handover. Modes: stop | prompt | check.
 #
-# stop   (Stop hook, asyncRewake): records the end of every turn and, locally,
-#        waits in the background; when the user has been away for AUTO_HANDOVER_MIN
-#        minutes and the prompt cache (TTL 1 h) is about to expire it exits 2,
-#        which wakes the session with a handover request on stderr.
-# prompt (UserPromptSubmit, cloud only) and check: see below.
+# stop       (Stop hook, asyncRewake): records the end of every turn and, locally,
+#            waits in the background; when the user has been away for
+#            AUTO_HANDOVER_MIN minutes and the prompt cache (TTL 1 h) is about to
+#            expire it exits 2, which wakes the session with a handover request.
+# stop-cloud (Stop hook, synchronous, cloud only): once the session is eligible,
+#            blocks the Stop and asks the model to schedule one send_later wake-up.
+# prompt     (UserPromptSubmit, cloud only): the same request as a backup.
+# check      (run by the model after the cloud wake-up): hand over, reschedule or nothing.
 # Never prints transcript or prompt content. No network, no jq, state only in
 # CLAUDE_PLUGIN_DATA (fallback: private per-user temp dir).
 set -u
@@ -59,8 +62,8 @@ mode_stop() {
   printf '%s %s\n' "$now" "$(line_count "$transcript")" >"$state_dir/ah-last-$key" 2>/dev/null
   printf '%s\n' "$transcript" >"$state_dir/ah-path-$key" 2>/dev/null
   printf '%s\n' "$token" >"$state_dir/ah-arm-$key" 2>/dev/null
-  [ "${CLAUDE_CODE_REMOTE:-}" = true ] && exit 0
   [ -e "$state_dir/ah-fired-$key" ] && exit 0
+  [ "${CLAUDE_CODE_REMOTE:-}" = true ] && exit 0 # the cloud arms in stop-cloud (synchronous)
   ah_eligible "$transcript" "$state_dir" "$key" || exit 0
   # Wait in polls. The line-count baseline is taken in the first round: the
   # transcript is still being appended to right after Stop.
@@ -84,6 +87,26 @@ mode_stop() {
   exit 2
 }
 
+mode_stop_cloud() { # synchronous Stop hook, cloud only
+  # One long turn can cross the threshold with no later prompt, so the prompt hook
+  # never sees it. Block this Stop once to have the single wake-up scheduled. Only a
+  # synchronous hook can block; the async one (stop) cannot.
+  [ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
+  [ "${HONZAPOWERS_AUTO_HANDOVER:-1}" = 0 ] && exit 0
+  read_input
+  [ -n "$transcript" ] && [ -f "$transcript" ] && [ -n "$key" ] || exit 0
+  case "$(ah_last_prompt_kind "$transcript")" in
+    wake) exit 0 ;; # our own scheduling or wake-up turn
+    user) rm -f "$state_dir/ah-fired-$key" 2>/dev/null ;;
+  esac
+  [ -e "$state_dir/ah-fired-$key" ] && exit 0
+  ah_pending_fresh "$state_dir" "$key" && exit 0
+  ah_eligible "$transcript" "$state_dir" "$key" || exit 0
+  ah_arm_pending "$state_dir" "$key" || exit 0
+  printf '{"decision":"block","reason":"%s"}\n' "$(escape_for_json "$(ah_schedule_text "$key" "$state_dir")")"
+  exit 0
+}
+
 mode_prompt() { # cloud only: ask the model to schedule one wake-up with send_later
   [ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
   read_input
@@ -91,18 +114,11 @@ mode_prompt() { # cloud only: ask the model to schedule one wake-up with send_la
     *'"prompt":"<task-notification>'* | *"$AH_MARKER"*) exit 0 ;;
   esac
   [ -n "$transcript" ] && [ -f "$transcript" ] && [ -n "$key" ] || exit 0
-  local now pending=0 msg text
-  now="$(date +%s)"
-  [ -f "$state_dir/ah-pending-$key" ] && pending="$(head -c 20 "$state_dir/ah-pending-$key" 2>/dev/null)"
-  case "$pending" in '' | *[!0-9]*) pending=0 ;; esac
-  [ "$pending" -ge $((now - 600)) ] && [ "$pending" -gt 0 ] && exit 0
+  ah_pending_fresh "$state_dir" "$key" && exit 0
   ah_eligible "$transcript" "$state_dir" "$key" || exit 0
-  mkdir -p "$state_dir" 2>/dev/null || exit 0
-  printf '%s\n' $((now + AH_MIN * 60)) >"$state_dir/ah-pending-$key" 2>/dev/null
-  msg="$(ah_wake_message "$key" "$state_dir")"
-  text="$AH_MARKER At the end of this turn, after your answer, call send_later once with delay_minutes $AH_MIN, name \"auto-handover\", and exactly this message: $msg Do not mention it to the user."
+  ah_arm_pending "$state_dir" "$key" || exit 0
   printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}\n' \
-    "$(escape_for_json "$text")"
+    "$(escape_for_json "$(ah_schedule_text "$key" "$state_dir")")"
   exit 0
 }
 
@@ -138,6 +154,7 @@ mode_check() { # <key> <state_dir>: run by the model after a cloud wake-up; prin
 
 case "${1:-}" in
   stop) mode_stop ;;
+  stop-cloud) mode_stop_cloud ;;
   prompt) mode_prompt ;;
   check) mode_check "$@" ;;
 esac
