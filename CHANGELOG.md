@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2 — 2026-12-06
+- **`nocni-beh` (příprava):** úloha založená přes `create_trigger` nemá připojený repozitář ani plugin, takže nová session z ní může skončit v prázdné složce. Krok 7 to nově uvádí a krok 8 bere neúspěšné zkušební spuštění z tohoto důvodu jako odmítnutí: úloha se vypne a pokračuje se záložními cestami (`create_session` + `persistent_session_id`, nebo ruční úloha na webu). Stav `skončeno` se píše až po selhání všech cest.
+- Policy a hooky beze změny.
+
 ## 0.10.1 — 2026-12-06
 - **Auto-handover v cloudu:** naplánování probuzení přešlo i na hook `Stop`. Dřív ho zakládal jen `UserPromptSubmit`, který měří kontext před novým promptem, takže session s jedním zadáním a jedním dlouhým tahem, který práh překročil, probuzení nikdy nenaplánovala (zjištěno testem po vydání 0.10.0). Teď samostatný synchronní hook `Stop` (`stop-cloud`, jen v cloudu; blokovat umí jen synchronní hook, ne ten s `asyncRewake`) po tahu, kdy je session způsobilá a nic nečeká, jednou zablokuje a požádá model o `send_later`; přibude jeden krátký tah. `UserPromptSubmit` zůstává jako záloha.
 - Policy beze změny.
