@@ -3,7 +3,7 @@
 Navazuje na `docs/superpowers/specs/2026-11-28-nocni-beh-design.md`. Kde se liší, platí tento dokument: nahrazuje spouštění noci (§ 6.1 krok 7–8) a štafetu (§ 6.2, předání práce čerstvé session).
 
 ## 1. Záměr a proč
-Noční běh dvakrát po sobě nenastartoval (6. 12. 2026, noci `okno-objednavky` a `audit-c1-b4-e1`). Session, kterou založí nástroj (`create_trigger`, `create_session`), nedostane pluginy uživatele z claude.ai, takže v ní skill `honzapowers:nocni-beh` chybí. Plugin má jen session, kterou otevře uživatel sám (web, aplikace). Cíl: noc, která spolehlivě nastartuje, a návod, který zvládne i uživatel bez znalosti cloudu.
+Noční běh dvakrát po sobě nenastartoval (6. 12. 2026, dvě noci v jednom projektu). Session, kterou založí nástroj (`create_trigger`, `create_session`), nedostane pluginy uživatele z claude.ai, takže v ní skill `honzapowers:nocni-beh` chybí. Plugin má jen session, kterou otevře uživatel sám (web, aplikace). Cíl: noc, která spolehlivě nastartuje, a návod, který zvládne i uživatel bez znalosti cloudu.
 
 ## 2. Důkazy
 | Tvrzení | Důkaz |
@@ -49,7 +49,7 @@ Jediná zpráva, kterou uživatel vloží. První řádek obsahuje `honzapowers:
 2. `git fetch`, výstupní větev, noční soubor `běží`; jinak to česky řekni uživateli a skonči.
 3. Zámek jako dnes (commit + push = důkaz, že push funguje). Odmítnutý push: řekni uživateli proč a skonči.
 4. **Buzení:** `create_trigger` bez `persistent_session_id` (míří do této session), každou hodinu, text buzení podle šablony. ID zapiš do `Pravidla noci`, commit + push. Odmítne-li to režim auto: zeptej se uživatele jednou větou na „ano“ a zkus znovu; bez souhlasu pokračuj bez buzení a zapiš riziko.
-5. Uživateli česky: „Noc běží. Okno můžeš zavřít, ráno napiš do přípravné nebo nové session ‚jak dopadla noc‘.“ a pokračuj smyčkou ve stejném tahu.
+5. Uživateli česky: „Noc běží. Okno můžeš zavřít, ráno napiš do nové session ‚jak dopadla noc‘.“ a pokračuj smyčkou ve stejném tahu.
 6. Před `Začátek nejdříve`: kroky 1–4, pak zpráva „Noc začne v <čas>, okno můžeš zavřít.“ a konec tahu; práci spustí buzení.
 
 ### 5.4 Smyčka s podagenty (`beh.md`)
@@ -75,7 +75,7 @@ Jediná zpráva, kterou uživatel vloží. První řádek obsahuje `honzapowers:
 
 ## 6. Návrh návodu pro uživatele (výstup přípravy)
 > **Jak spustit noc (3 kroky, asi 2 minuty)**
-> 1. Otevři **novou** session Claude Code (na claude.ai/code tlačítko pro novou session, nebo v aplikaci Claude záložka Code).
+> 1. Otevři novou session.
 > 2. Vyber repozitář **<repo>** a prostředí **<prostředí>** (stejné jako tady).
 > 3. Zkopíruj text níže a vlož ho jako **úplně první zprávu**. Nic jiného předtím nepiš.
 >
@@ -86,7 +86,7 @@ Jediná zpráva, kterou uživatel vloží. První řádek obsahuje `honzapowers:
 ## 7. Ověření
 - `bash tests/run-tests.sh` ⇒ `ALL PASS` (aktualizované fráze v `tests/test-components.sh`: nový oddíl Start, podagent, výjimka pro buzení, šablona návodu; zákaz `create_new_session_on_fire` a `Štafeta` ve skillu).
 - `claude plugin validate --strict .`
-- Ostrá zkouška: zopakování noci `audit-c1-b4-e1` s novým nočním souborem (po vydání, mimo tento plán).
+- Ostrá zkouška: zopakování neúspěšné noci s novým nočním souborem (po vydání, mimo tento plán).
 
 ## 8. Rizika (ověří první noc, při startu)
 1. Probuzená session po zániku kontejneru nemusí mít plugin. Pak zapíše „skill nedostupný“ a skončí; hotová práce je na výstupní větvi. Nepřímý důkaz pro: probuzení auto-handoveru plugin měla.
