@@ -40,7 +40,7 @@
 **Interfaces:**
 - Produces: soubor `navod-spusteni.md` s oddíly `## Návod` a `## Spouštěcí text`; zástupné značky `<repo>`, `<prostředí>`, `<noční soubor>`, `<výstupní větev>`. Task 2 a 3 na něj odkazují cestou `navod-spusteni.md`.
 
-- [ ] **Step 1: Uprav testy přípravy a šablony (červeně)**
+- [x] **Step 1: Uprav testy přípravy a šablony (červeně)**
 
 V `tests/test-components.sh`:
 - odeber z `has_all priprava.md` fráze: `create_new_session_on_fire`, `fire_trigger`, `create_session`, `persistent_session_id`, `Fire that task once too`, `into \`Pravidla noci\` on the output branch, commit and push it there`, `before the earliest start the wake-up record`, `effort cannot be set on a scheduled task`, `Write its ID into \`Pravidla noci\` on the output branch too`, `every hour too`, `fires every hour`, `Wait up to 15 minutes`, `set the state to \`skončeno\` (reason „noc se nespustila“)`, `write \`Štafeta: ano\``, `commit and push them on the output branch`, `a new night file at a new path`, `a late session took the lock`, `hand-created task without an ID`, `if the night file is still \`běží\``, `leave the task disabled`, `after re-enabling, \`git fetch\` again`, `write the task ID and \`Štafeta: ano\``;
@@ -58,12 +58,12 @@ done
 ```
 (Poslední řádek bude zelený až po Tasku 2 a 3. Commity Tasků 1–2 smí mít červené řádky jiných tasků; zelená sada je povinná až před pushem v Tasku 4.)
 
-- [ ] **Step 2: Spusť testy, ověř červenou**
+- [x] **Step 2: Spusť testy, ověř červenou**
 
 Run: `bash tests/test-components.sh 2>&1 | grep -E '^FAIL' | grep -i 'nocni'`
 Expected: FAIL u nových frází přípravy, šablony a návodu.
 
-- [ ] **Step 3: Napiš `skills/nocni-beh/navod-spusteni.md`**
+- [x] **Step 3: Napiš `skills/nocni-beh/navod-spusteni.md`**
 
 Česky, přesný text návodu ze spec § 6 (krok 1 zní přesně „Otevři novou session.“). Oddíl `## Spouštěcí text` je blok kódu, který příprava vyplní:
 ```
@@ -73,23 +73,23 @@ Pokud skill honzapowers:nocni-beh nemáš, napiš uživateli česky: „Chybí p
 ```
 Nad návodem jedna věta pro přípravu (česky): co nahradit a že se návod vypisuje uživateli celý.
 
-- [ ] **Step 4: Přepiš `priprava.md`**
+- [x] **Step 4: Přepiš `priprava.md`**
 - Krok 4: odrážku „The scheduled-task tool is available (cloud only).“ nahraď „Note this session's environment name (`get_environment`, cloud only); the start guide names it.“
 - Krok 7 (nový, „**Start guide.**“): the preparation creates no scheduled task and no session (tool-made sessions get no user plugins, so this skill would be missing); leave `ID naplánované úlohy` empty (the night fills it). Tuto frázi piš doslova malým `leave` (test L234). Print `navod-spusteni.md` filled in, in Czech, with the start text in a code block; tell the user to paste it as the very first message of a new session they open themselves.
 - Krok 8 (nový, „**After the start.**“): optional; when the user comes back, `git fetch` and read the night file on the output branch: a lock and a task ID mean the night runs; otherwise say what is missing (from the night session's answer).
 - Outside the cloud: the same guide, a new local session; the night runs without a wake-up until the usage limit stops it.
 - Smaž staré kroky 7–8 včetně tří odrážek záložních cest.
 
-- [ ] **Step 5: Uprav `sablona.md`**
+- [x] **Step 5: Uprav `sablona.md`**
 
 Řádek: `- **ID naplánované úlohy:** <trig_…, doplní noční session při startu>` (bez `Štafeta`). V `Souhlasy`: `- plánovaná úloha (hodinové buzení noční session): ano / ne`.
 
-- [ ] **Step 6: Spusť testy Tasku 1**
+- [x] **Step 6: Spusť testy Tasku 1**
 
 Run: `bash tests/test-components.sh 2>&1 | grep -E '^FAIL' | grep -iE 'priprava|sablona|navod'`
 Expected: prázdný výstup.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 ```bash
 git add skills/nocni-beh/navod-spusteni.md skills/nocni-beh/priprava.md skills/nocni-beh/sablona.md tests/test-components.sh docs/plans/2026-12-06-nocni-beh-start-v-session.md
 git commit -m "feat(nocni-beh): příprava vypíše návod na start v session uživatele"
