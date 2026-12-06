@@ -12,7 +12,7 @@
 | Soubor | Kdo ho vytváří | K čemu |
 |---|---|---|
 | `docs/handover/RRRR-MM-DD-<téma>.md` | skill `handover` | předání práce další session, včetně krátkého retro; lokálně se commituje až po tvém souhlasu, v cloudu se hned commitne na pracovní větev (kontejner by zmizel) a nabídne se vrácení |
-| `docs/handover/RRRR-MM-DD-nocni-beh-<téma>.md` | skill `nocni-beh` (příprava ve dne) | noční soubor, zároveň handover: pravidla noci se schválenými branami a frontou úkolů, v noci se přepisuje jen Stav (zámek, hotovo s důkazem, otázky, kandidáti na poznatek), ráno shrnutí s očíslovanými rozhodnutími; příprava založí hodinovou úlohu; noční session po každém dokončeném úkolu předá práci čerstvé session (štafeta) |
+| `docs/handover/RRRR-MM-DD-nocni-beh-<téma>.md` | skill `nocni-beh` (příprava ve dne) | noční soubor, zároveň handover: pravidla noci se schválenými branami a frontou úkolů, v noci se přepisuje jen Stav (zámek, hotovo s důkazem, otázky, kandidáti na poznatek), ráno shrnutí s očíslovanými rozhodnutími; noc startuje v session, kterou otevřeš ty; buzení si založí sama, úkoly dělají podagenti |
 | `docs/retro/RRRR-MM-DD-<téma>.md` | skill `retro` | změřená session s nálezy |
 | `docs/retro/RRRR-MM-DD-obdobi-<téma>.md` | skill `mesicni-projektove-retro` | retrospektiva projektu za období |
 | `.claude/kontrola-planu.md` | skill `kontrola-planu` (po tvém schválení) | kritéria kontroly plánu specifická pro projekt, nejvýš 15 bodů |
@@ -20,6 +20,14 @@
 | `poznatky.md` | osobní plugin (návrh řádku po tvém schválení) | přehled obecných poznatků napříč projekty; vyžaduje šablonu 0.3.0 ([PR](https://github.com/MedniLedved/honzapowers-sablona/pull/8)) |
 
 Skill `handover` se řídí konvencí projektu (cesta `docs/handover/` je jen výchozí). Cesty skillů `retro`, `mesicni-projektove-retro`, `kontrola-planu` a `.claude/skills/` jsou pevné.
+
+### Jak spustit noc
+Příprava ve dne vypíše návod s vyplněným repozitářem, prostředím a spouštěcím textem. Jsou to tři kroky (asi 2 minuty):
+1. Otevři novou session.
+2. Vyber stejný repozitář a stejné prostředí jako v přípravě.
+3. Vlož spouštěcí text jako **úplně první zprávu**. Nic jiného předtím nepiš.
+
+Do pár minut odpoví „Noc běží. Okno můžeš zavřít.“ Na dotaz při startu odpověz (v noci se už neptá). Když napíše „Chybí plugin honzapowers“, vrať se do přípravy a napiš to.
 
 ## Na které úrovni pravidla platí
 1. **Výchozí** (plugin): `policy/policy.md`, vkládá se při startu session, po `/clear` a po kompaktaci (ne při `resume` a `fork`, tam přijde jen stav repa). Mění se jen ručně vydanou verzí pluginu, nikdy retrem, kontrolou plánu ani handoverem.

@@ -249,8 +249,12 @@ printf '%s' "$e" | grep -qF 'a foreign commit' && printf '%s' "$e" | grep -qF 'r
 ! grep -qF 'personal trial rule' "$N/beh.md" && ! grep -qF 'osobního zkušebního' "$S" && pass "nocni-beh: no personal-rule wording" || fail "nocni-beh: personal-rule wording"
 ! grep -qE 'dvou hodin|dvě hodiny' "$S" && ! grep -qF 'prahu kontextu je v noci signálem' "$S" && grep -qF 'po každém dokončeném úkolu' "$S" && grep -qF 'soubory plánů z fronty' "$S" \
   && pass "nocni-beh spec: in sync with the skill" || fail "nocni-beh spec: lags behind the skill"
-! grep -qF 'poznámku hooku o prahu kontextu' "$REPO_ROOT/CHANGELOG.md" && grep -qF 'po každém dokončeném úkolu' "$REPO_ROOT/README.md" && grep -qF 'po každém dokončeném úkolu' "$REPO_ROOT/docs/pouziti.md" \
-  && pass "nocni-beh: user docs describe the relay" || fail "nocni-beh: user docs describe the old relay"
+for f in README.md docs/pouziti.md; do
+  grep -qF 'podagent' "$REPO_ROOT/$f" && ! grep -qi 'štafet' "$REPO_ROOT/$f" && pass "nocni-beh: $f describes subagents, no relay" || fail "nocni-beh: $f still describes the relay"
+done
+grep -qF 'Jak spustit noc' "$REPO_ROOT/docs/pouziti.md" && pass "nocni-beh: user guide to start the night" || fail "nocni-beh: no user guide to start the night"
+grep -qF '2026-12-06-nocni-beh-start-v-session-design.md' "$S" && pass "nocni-beh spec: points to the new start design" || fail "nocni-beh spec: no pointer to the new start design"
+! grep -qF 'poznámku hooku o prahu kontextu' "$REPO_ROOT/CHANGELOG.md" && pass "nocni-beh: changelog without the old hook note" || fail "nocni-beh: changelog has the old hook note"
 # re-review of the relay fix: non-fast-forward exception, finished task defined, limits survive the relay, minors
 has_all SKILL.md "A push rejected for another reason than non-fast-forward ends the run" "\`Pokusy o opravu\`" "\`Zablokované po sobě\`" "never in memory"
 has_all beh.md "git rev-parse --is-shallow-repository" "\`Zablokované po sobě\`"

@@ -10,6 +10,8 @@
 
 **Stav:** kontrola 2026-12-06: 7 nálezů, opraveno 6, otázky 0, zamítnuto 1.
 
+**Stav provedení:** hotovo
+
 **Spec:** `docs/superpowers/specs/2026-12-06-nocni-beh-start-v-session-design.md` (navazuje na `docs/superpowers/specs/2026-11-28-nocni-beh-design.md`; kde se liší, platí nový).
 
 ## Global Constraints
@@ -192,7 +194,7 @@ git commit -m "feat(nocni-beh): pravidla a ráno pro start v session uživatele"
 - Modify: `README.md:54`, `docs/pouziti.md:15,54` a nový oddíl „Jak spustit noc“, `docs/superpowers/specs/2026-11-28-nocni-beh-design.md` (poznámka pod nadpisem), `CHANGELOG.md`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`
 - Test: `tests/test-components.sh`
 
-- [ ] **Step 1: Uprav test dokumentace (červeně)**
+- [x] **Step 1: Uprav test dokumentace (červeně)**
 
 Řádek „user docs describe the relay“ nahraď:
 ```bash
@@ -204,33 +206,33 @@ grep -qF '2026-12-06-nocni-beh-start-v-session-design.md' "$S" && pass "nocni-be
 ```
 (Ostatní testy starého spec zůstávají: popisují historii, nový spec ji nahrazuje odkazem.)
 
-- [ ] **Step 2: Ověř červenou**
+- [x] **Step 2: Ověř červenou**
 
 Run: `bash tests/test-components.sh 2>&1 | grep -E '^FAIL'`
 Expected: FAIL u čtyř nových řádků.
 
-- [ ] **Step 3: Dokumentace a spec**
+- [x] **Step 3: Dokumentace a spec**
 - `README.md:54` a `docs/pouziti.md:54`: příprava vypíše návod a spouštěcí text, uživatel otevře session a vloží ho; běh: noční session si založí hodinové buzení, každý úkol dělá podagent; bez slova štafeta.
 - `docs/pouziti.md:15`: konec řádku „příprava založí hodinovou úlohu; … (štafeta)“ → „noc startuje v session, kterou otevřeš ty; buzení si založí sama, úkoly dělají podagenti“.
 - `docs/pouziti.md`: oddíl `### Jak spustit noc` – tři kroky ze spec § 6 a věta, že návod s vyplněným repem a textem vypíše příprava.
 - Starý spec: pod nadpis řádek „**Nahrazeno částečně:** spouštění noci (§ 6.1 kroky 7–8) a štafetu (§ 6.2) nahrazuje `docs/superpowers/specs/2026-12-06-nocni-beh-start-v-session-design.md`.“
 
-- [ ] **Step 4: Retro**
+- [x] **Step 4: Retro**
 
 `docs/retro/2026-12-06-nocni-beh-start-selhani.md`, česky, bez názvů projektu: co se stalo (úloha z `create_trigger` bez repa a pluginu, záložní `create_session` s repem bez pluginu), důkazy ze spec § 2, nález (oprava 0.10.2 stála na neověřeném předpokladu, L13), oprava = tento plán, kandidát na poznatek: „session založená nástrojem nemá pluginy uživatele; noc startuje jen v session uživatele“.
 
-- [ ] **Step 5: Verze a changelog**
+- [x] **Step 5: Verze a changelog**
 
 `0.10.4` → `0.11.0` v obou souborech `.claude-plugin/`. `CHANGELOG.md` nahoru: `## 0.11.0 — 2026-12-06` – co se mění pro uživatele (3 kroky startu, buzení, podagenti, konec štafety a zkušebního spuštění), „Policy a hooky beze změny.“
 
-- [ ] **Step 6: Plné ověření**
+- [x] **Step 6: Plné ověření**
 
 Run: `bash tests/run-tests.sh 2>&1 | tail -3`
 Expected: `ALL PASS`.
 Run: `claude plugin validate --strict .` (když `claude` v kontejneru není, ověří to CI `validate` na PR)
 Expected: passed.
 
-- [ ] **Step 7: Odškrtni plán, `**Stav provedení:** hotovo`, commit a push**
+- [x] **Step 7: Odškrtni plán, `**Stav provedení:** hotovo`, commit a push**
 ```bash
 git add README.md docs/pouziti.md docs/superpowers/specs/2026-11-28-nocni-beh-design.md docs/retro/2026-12-06-nocni-beh-start-selhani.md CHANGELOG.md .claude-plugin/plugin.json .claude-plugin/marketplace.json tests/test-components.sh docs/plans/2026-12-06-nocni-beh-start-v-session.md
 git commit -m "docs(nocni-beh): návod na start noci, retro, verze 0.11.0"
