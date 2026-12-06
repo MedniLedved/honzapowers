@@ -298,7 +298,7 @@ run_stop_cloud() {
   local sess="$1" tr="$2" in
   shift 2
   in="$(mk_input "$sess" "$tr")"
-  OUT="$(env CLAUDE_CODE_REMOTE=true "$@" bash "$HOOK" stop <"$in" 2>/dev/null)"
+  OUT="$(env CLAUDE_CODE_REMOTE=true "$@" bash "$HOOK" stop-cloud <"$in" 2>/dev/null)"
   CODE=$?
   DEC=""; REASON=""
   [ -z "$OUT" ] && return
@@ -318,7 +318,7 @@ assert_eq "stop cloud: block decision (0 = valid block json)" 0 "$DEC"
 for needle in "send_later" "delay_minutes 55" "check 'k1'" "[honzapowers auto-handover]"; do
   case "$REASON" in *"$needle"*) pass "stop cloud: reason has '$needle'" ;; *) fail "stop cloud: reason lacks '$needle': $REASON" ;; esac
 done
-[ -f "$(st ah-pending k1)" ] && [ -f "$(st ah-last k1)" ] && pass "stop cloud: ah-pending and ah-last written" || fail "stop cloud: state"
+[ -f "$(st ah-pending k1)" ] && pass "stop cloud: ah-pending written" || fail "stop cloud: state"
 run_stop_cloud k1 "$T"; [ -z "$OUT" ] && [ "$CODE" -eq 0 ] && pass "stop cloud: pending blocks a second arming" || fail "stop cloud: second arming: ${OUT:0:100}"
 echo $(($(now_s) - 700)) >"$(st ah-pending k1)"
 run_stop_cloud k1 "$T"; assert_eq "stop cloud: stale pending re-arms" 0 "$DEC"
@@ -338,5 +338,20 @@ T="$TEST_ROOT/k7.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "[honzapowers auto-
 run_stop_cloud k7 "$T"; [ -z "$OUT" ] && [ ! -e "$(st ah-pending k7)" ] && pass "stop cloud: wake turn silent, no arming" || fail "stop cloud: wake turn: $OUT"
 T="$TEST_ROOT/k8.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "Stop hook feedback: [honzapowers auto-handover] At the end of this turn"
 run_stop_cloud k8 "$T"; [ -z "$OUT" ] && pass "stop cloud: own feedback turn does not re-arm" || fail "stop cloud: feedback turn: $OUT"
+
+echo "stop-cloud: only in the cloud; the async stop hook never blocks"
+T="$TEST_ROOT/k9.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "x"
+OUT="$(env -u CLAUDE_CODE_REMOTE bash "$HOOK" stop-cloud <"$(mk_input k9 "$T")" 2>/dev/null)"
+[ -z "$OUT" ] && [ ! -e "$(st ah-pending k9)" ] && pass "stop-cloud: local silent" || fail "stop-cloud: local: $OUT"
+T="$TEST_ROOT/k10.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "x"
+OUT="$(env CLAUDE_CODE_REMOTE=true bash "$HOOK" stop <"$(mk_input k10 "$T")" 2>/dev/null)"
+[ -z "$OUT" ] && [ ! -e "$(st ah-pending k10)" ] && pass "stop (async) in the cloud never blocks or arms" || fail "stop (async) cloud: $OUT"
+echo "hooks.json: the blocking Stop hook is synchronous"
+node -e '
+  const h = JSON.parse(require("fs").readFileSync(process.argv[1])).hooks.Stop.flatMap(x => x.hooks);
+  const a = h.find(x => / stop$/.test(x.command)), c = h.find(x => /stop-cloud$/.test(x.command));
+  if (!a || !a.asyncRewake || a.timeout !== 3600) process.exit(2);
+  if (!c || c.asyncRewake || !(c.timeout <= 10)) process.exit(3);' "$REPO_ROOT/hooks/hooks.json"
+assert_eq "hooks.json: async stop + synchronous stop-cloud" 0 "$?"
 
 summary test-auto-handover
