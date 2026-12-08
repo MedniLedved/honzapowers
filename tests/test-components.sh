@@ -439,7 +439,7 @@ grep -q 'fenced code block' "$REPO_ROOT/hooks/lib/auto-handover.sh" && pass "aut
 
 echo "Handover detaches the session from external wake-ups (0.10.6)"
 HD="$REPO_ROOT/skills/handover"
-for w in "unsubscribe_pr_activity" "unwatch_url" "delete_trigger" "TaskStop" "nocni-beh" "nic k odhlášení"; do
+for w in "unsubscribe_pr_activity" "unwatch_url" "update_trigger" "create_new_session_on_fire" "TaskStop" "nocni-beh" "nic k odhlášení"; do
   grep -qF -- "$w" "$HS" "$HD/detach.md" && pass "handover § 5: mentions '$w'" || fail "handover § 5: no '$w'"
 done
 grep -q '^## 5. Detach' "$HS" && grep -q 'Detach (§ 5)' "$HD/auto.md" && pass "handover auto.md: detach applies in auto mode" || fail "handover auto.md: no detach step"
