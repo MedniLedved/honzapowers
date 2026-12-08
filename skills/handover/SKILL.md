@@ -13,7 +13,7 @@ session's context. Link, do not copy. At most about 700 words.
   `pre-done` (or none ran), stop: propose `pre-done` first, continue only
   after its result or the user's explicit yes.
 - Unfinished work needs no `pre-done`: record it as unfinished, never as done.
-- Read `${CLAUDE_SKILL_DIR}/closing.md` first: it keeps the end of a session from looping.
+- Read `${CLAUDE_SKILL_DIR}/closing.md` and `${CLAUDE_SKILL_DIR}/detach.md` first: closing keeps the end from looping; detach lists what § 5 releases, which § 3.4 records.
 
 ## 1. Where it goes
 - Look for a handover convention in the project's `AGENTS.md` or `CLAUDE.md`
@@ -34,7 +34,7 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/session-metrics" --session "${CLAUDE_SES
 1. **Identity and goal**: project, repo, branch, phase; how the user wants to work (language, phases, approvals) if the project files do not already say it.
 2. **Done this session**: each result with its evidence (command and its result, commit, PR link).
 3. **Decisions**: what the user approved or rejected, and why; decisions and open items from a Superpowers plan's progress log, carried over before it is deleted.
-4. **Open items and gates**: what is unfinished, what waits on the user (credentials, destructive or production steps, pushes to shared or default branches). If a plan file is finished, propose adding `**Stav provedení:** hotovo, <what and where released>` to its header (boxes may stay unchecked). Propose only, never edit the plan unasked.
+4. **Open items and gates**: what is unfinished, what § 5 will release, what waits on the user (credentials, destructive or production steps, pushes to shared or default branches). If a plan file is finished, propose adding `**Stav provedení:** hotovo, <what and where released>` to its header (boxes may stay unchecked). Propose only, never edit the plan unasked.
 5. **Next step**: the concrete first action and its verification command. End it with a ready sentence in Czech for the user to paste as the first message of the new session, naming the branch from `git branch --show-current` (never invented). Choose it before the handover commit (§ 4), which would count as unmerged work:
    - Cloud session on the branch assigned to this session by the environment (named in its instructions as the development branch), never one you or the user chose or a shared one: take the integration branch from the project's `AGENTS.md`/`CLAUDE.md`, else `HEAD branch` from `git remote show origin`; run `git fetch origin <integration>` and `git rev-list --count origin/<integration>..HEAD`. If a step fails, treat it as unsure (last item).
      - Above 0 (unmerged work): `Pracuj na větvi <branch>, push tam máš povolený.`.
@@ -48,6 +48,9 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/session-metrics" --session "${CLAUDE_SES
 - In a cloud session the container is lost when the session ends, and the environment's stop hook asks for a commit after every turn: commit and push the handover file alone, without asking, to the task's working branch or the session-assigned branch. Then report the path, branch and commit in one line and offer to revert it. A push to `main`, a shared branch or another person's branch stays a gate (G1): ask first.
 - Locally, do not commit on your own, even if project rules allow it. Report the path in one line and ask once: "Commit the handover?" Commit only after an explicit yes.
 - Then propose a fresh session (or `/clear`).
+
+## 5. Detach
+Last step: follow `detach.md` (read in § 0).
 
 ## Auto mode
 Only on a `[honzapowers auto-handover]` wake-up text: Read `${CLAUDE_SKILL_DIR}/auto.md` and follow it; it overrides § 0 and § 4.
