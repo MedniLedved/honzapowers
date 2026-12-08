@@ -7,6 +7,7 @@
    - web GitHubu: Releases → Draft a new release → Choose a tag → nový tag `honzapowers--vX.Y.Z`, cíl `main` → Publish release;
    - `git tag -a honzapowers--vX.Y.Z -m "honzapowers X.Y.Z" <sha> && git push origin honzapowers--vX.Y.Z`;
    - v terminálu Claude Code `claude plugin tag --push`.
+   **Tag zakládá vždy uživatel ručně.** Agent v cloud session ho nezaloží (pravidla mu push tagu neumožňují, ani na výslovný pokyn). Po merge jen oznámí, že tag čeká, a po tvém potvrzení ověří `git ls-remote --tags origin 'honzapowers--vX.Y.Z'` a že tag ukazuje na commit v `main` s verzí `X.Y.Z` v obou souborech.
 5. Claude.ai synchronizuje automaticky (nebo „Check for updates“); další session v terminálu i v cloudu načte novou verzi.
 
 Výchozí policy (`policy/policy.md`) mění jen takto ručně vydaná verze, nikdy retro, kontrola plánu ani handover.
