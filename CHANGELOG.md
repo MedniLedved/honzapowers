@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.6 — 2026-12-08
+- **Handover (ruční i automatický) odhlásí session ze všeho, co ji umí zvenku probudit.** Po zapsání (a v cloudu pushnutí) handoveru skill odebere sledování PR a CI (`unsubscribe_pr_activity`), příchozí webhooky (`unwatch_url`), vlastní naplánované úlohy a buzení a zastaví úlohy na pozadí. Session se pak po vypršení cache nevzbudí jen kvůli zprávě, že PR byl sloučen jinde. Čísla odhlášených PR jsou v handoveru, nová session je může sledovat znovu. Noční běh `nocni-beh` se nedotkne.
+- Limit těla skillu v testu zvýšen z 900 na 1000 slov.
+- Policy a hooky beze změny.
+
 ## 0.10.5 — 2026-12-06
 - **Noc startuje v session, kterou otevřeš ty.** Session založená nástrojem nedostane tvoje pluginy, proto první noc nenastartovala. Příprava teď vypíše návod o třech krocích (otevři novou session, vyber repozitář a prostředí, vlož spouštěcí text jako první zprávu). Noční session ověří repo a push, sama si založí hodinové buzení a odpoví „Noc běží. Okno můžeš zavřít.“
 - **Každý úkol dělá podagent.** Hlavní session jeho výsledek znovu ověří a commitne; kontext zůstává malý.

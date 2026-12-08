@@ -49,5 +49,8 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/session-metrics" --session "${CLAUDE_SES
 - Locally, do not commit on your own, even if project rules allow it. Report the path in one line and ask once: "Commit the handover?" Commit only after an explicit yes.
 - Then propose a fresh session (or `/clear`).
 
+## 5. Detach
+Last step: Read `${CLAUDE_SKILL_DIR}/detach.md`, follow it.
+
 ## Auto mode
 Only on a `[honzapowers auto-handover]` wake-up text: Read `${CLAUDE_SKILL_DIR}/auto.md` and follow it; it overrides § 0 and § 4.

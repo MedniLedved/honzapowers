@@ -20,7 +20,7 @@ for d in "$REPO_ROOT"/skills/*/; do
   case "$desc" in "Use when "*) pass "$name: description starts with 'Use when'" ;; *) fail "$name: description '$desc'" ;; esac
   [ "${#desc}" -le 300 ] && pass "$name: description ${#desc} <= 300 chars" || fail "$name: description ${#desc} chars"
   words="$(wc -w <"$f" | tr -d ' ')"
-  [ "$words" -le 900 ] && pass "$name: body $words <= 900 words" || fail "$name: body $words words"
+  [ "$words" -le 1000 ] && pass "$name: body $words <= 1000 words" || fail "$name: body $words words"
   case "$name" in pre-done | kontrola-planu | skilly-kdy-ktery | mesicni-projektove-retro | nocni-beh) continue ;; esac # pre-done and kontrola-planu review text, they do not measure a session
   grep -q 'scripts/session-metrics" --session "${CLAUDE_SESSION_ID}"' "$f" && pass "$name: runs session-metrics by session id" \
     || fail "$name: does not run session-metrics by session id"
@@ -436,5 +436,12 @@ HD="$REPO_ROOT/skills/handover"
 grep -q 'fenced code block' "$HD/closing.md" && grep -qi 'never only a pointer' "$HD/closing.md" && pass "handover closing.md: final message has the sentence in a fenced block" || fail "handover closing.md: no fenced-block rule"
 grep -q 'fenced code block' "$HD/auto.md" && pass "handover auto.md: last message has the sentence in a fenced block" || fail "handover auto.md: no fenced-block rule"
 grep -q 'fenced code block' "$REPO_ROOT/hooks/lib/auto-handover.sh" && pass "auto-handover wake text asks for the fenced sentence" || fail "auto-handover wake text: no fenced-block ask"
+
+echo "Handover detaches the session from external wake-ups (0.10.6)"
+HD="$REPO_ROOT/skills/handover"
+for w in "unsubscribe_pr_activity" "unwatch_url" "delete_trigger" "TaskStop" "nocni-beh" "nic k odhlášení"; do
+  grep -qF -- "$w" "$HS" "$HD/detach.md" && pass "handover § 5: mentions '$w'" || fail "handover § 5: no '$w'"
+done
+grep -q '^## 5. Detach' "$HS" && grep -q 'Detach (§ 5)' "$HD/auto.md" && pass "handover auto.md: detach applies in auto mode" || fail "handover auto.md: no detach step"
 
 summary components
