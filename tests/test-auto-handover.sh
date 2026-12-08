@@ -82,7 +82,19 @@ echo "lib: texts"
 ah_config
 assert_eq "config: defaults" "120000 55 3300 60" "$AH_TOKENS $AH_MIN $AH_SECS $AH_POLL"
 case "$(ah_handover_text)" in "[honzapowers auto-handover] The prompt cache expires"*"away for 55 minutes"*"honzapowers:handover"*) pass "text: handover" ;; *) fail "text: handover" ;; esac
-case "$(ah_wake_message k /s)" in "[honzapowers auto-handover] wake: run bash '"*"/hooks/auto-handover' check 'k' '/s' and do exactly what it prints.") pass "text: wake message" ;; *) fail "text: wake message: $(ah_wake_message k /s)" ;; esac
+case "$(ah_wake_message k /s)" in "[honzapowers auto-handover] wake: run bash \"\$(ls -d '"*"/hooks/auto-handover' "*"| sort -V | tail -n 1)\" check 'k' '/s' and do exactly what it prints.") pass "text: wake message" ;; *) fail "text: wake message: $(ah_wake_message k /s)" ;; esac
+# the wake-up still finds the script after the plugin folder was renamed (sync -> honzapowers~g2, ~g10)
+WK="$TEST_ROOT/wk"; mkdir -p "$WK/honzapowers/hooks/lib"
+cp "$REPO_ROOT/hooks/lib/auto-handover.sh" "$WK/honzapowers/hooks/lib/"
+printf '#!/usr/bin/env bash\necho "ran:old $*"\n' >"$WK/honzapowers/hooks/auto-handover"
+WMSG="$(AH_LIB_DIR='' bash -c ". '$WK/honzapowers/hooks/lib/auto-handover.sh'; ah_wake_message k '/s t'")"
+WCMD="${WMSG#*wake: run }"; WCMD="${WCMD% and do exactly what it prints.}"
+assert_eq "wake: runs from original folder" "ran:old check k /s t" "$(eval "$WCMD" 2>&1)"
+mv "$WK/honzapowers" "$WK/honzapowers~g2"
+printf '#!/usr/bin/env bash\necho "ran:g2 $*"\n' >"$WK/honzapowers~g2/hooks/auto-handover"
+assert_eq "wake: finds renamed folder ~g2" "ran:g2 check k /s t" "$(eval "$WCMD" 2>&1)"
+mkdir -p "$WK/honzapowers~g10/hooks"; printf '#!/usr/bin/env bash\necho "ran:g10 $*"\n' >"$WK/honzapowers~g10/hooks/auto-handover"
+assert_eq "wake: picks the newest generation (~g10 over ~g2)" "ran:g10 check k /s t" "$(eval "$WCMD" 2>&1)"
 
 # --- stop mode ---------------------------------------------------------------
 SDATA="$CLAUDE_PLUGIN_DATA"

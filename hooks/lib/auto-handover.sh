@@ -84,7 +84,11 @@ ah_handover_text() {
 }
 
 ah_wake_message() { # <key> <state_dir>
-  printf '%s' "$AH_MARKER wake: run bash '${AH_LIB_DIR%/lib}/auto-handover' check '$1' '$2' and do exactly what it prints."
+  # The plugin folder can be renamed (honzapowers -> honzapowers~g2) by a sync while the wake-up waits,
+  # so the script is looked up when the wake-up fires: newest of <base> and <base>~gN.
+  local root="${AH_LIB_DIR%/hooks/lib}" base parent
+  base="${root##*/}"; base="${base%%~g[0-9]*}"; parent="${root%/*}"
+  printf '%s' "$AH_MARKER wake: run bash \"\$(ls -d '$parent/$base/hooks/auto-handover' '$parent/$base~g'*'/hooks/auto-handover' 2>/dev/null | sort -V | tail -n 1)\" check '$1' '$2' and do exactly what it prints."
 }
 
 ah_pending_fresh() { # <state_dir> <key>; succeeds while a wake-up is expected (not overdue by 10 min)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.7 — 2026-12-08
+- **Budicí text auto-handoveru přežije přejmenování složky pluginu.** Cestu ke skriptu `auto-handover` už nenese pevně: skript se hledá až při probuzení (nejnovější z `honzapowers` a `honzapowers~gN`). Dřív po synchronizaci pluginu uprostřed čekání kontrola skončila `No such file or directory` (kód 127) a automatický handover se neudělal. Nové testy ověřují běh z původní složky, z `~g2` i výběr `~g10` před `~g2`.
+- Policy beze změny.
+
 ## 0.10.6 — 2026-12-08
 - **Handover (ruční i automatický) odhlásí session ze všeho, co ji umí zvenku probudit.** Po zapsání (a v cloudu pushnutí) handoveru skill odebere sledování PR a CI (`unsubscribe_pr_activity`), příchozí webhooky (`unwatch_url`), vlastní naplánované úlohy a buzení a zastaví úlohy na pozadí. Session se pak po vypršení cache nevzbudí jen kvůli zprávě, že PR byl sloučen jinde. Čísla odhlášených PR jsou v handoveru, nová session je může sledovat znovu. Sahá jen na úlohy navázané na tuto session (nikdy na úlohy, které při každém spuštění zakládají novou session), opakované úlohy vypíná místo mazání a před zastavením úlohy na pozadí zapíše do handoveru její příkaz a stav.
 - Limit těla skillu v testu zvýšen z 900 na 1000 slov.
