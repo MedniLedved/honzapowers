@@ -21,15 +21,16 @@ Automatický handover v nečinnosti
 - **Tag `honzapowers--v0.10.6`** nezaložen. Je nevratný, čeká na výslovné ano uživatele; postup v `docs/vydani.md`.
 - **Odhlášení v této session:** sledování PR #43 skončilo samo sloučením PR. Navázané buzení tato session nemá žádné (obě `send_later` už vystřelila). V účtu zůstávají jen úlohy uživatele, které při každém spuštění zakládají novou session; nedotčeno.
 - **Mezera (bod 2):** auto-handover se spouští jen od kontextu 120k tokenů (`ah_eligible` v `hooks/lib/auto-handover.sh`), menší session se nikdy neodhlásí. Navrženo řešit samostatným plánem (větev „jen odhlásit“ bez handoveru); rozhodnutí čeká na uživatele.
+- **Chyba k opravě (nezačato):** budicí text auto-handoveru nese pevnou cestu ke skriptu (`hooks/lib/auto-handover.sh:87`, z `AH_LIB_DIR`). Po synchronizaci pluginu (dnes ~04:09, nová složka `honzapowers~g2` místo `honzapowers`) je cesta neplatná a kontrola v `send_later` skončí `No such file or directory` (kód 127). Jiná session si i po synchronizaci armovala starou cestu (úloha `trig_01BFAarzJPnsMRv2ZFuhNWGB`, 05:07, patří cizí session, nedotčeno). Neověřeno: zda se složka přejmenuje jen při nové verzi, nebo při každé synchronizaci, a co znamená `~g2`. Návrh: opravu připravit jako 0.10.7 (hledat skript přes `ls -d …/honzapowers*/hooks/auto-handover`, nebo přes `CLAUDE_PLUGIN_ROOT`), nejdřív reprodukce. Čeká na ano uživatele.
 - Skutečné chování `detach.md` při ostrém handoveru je poprvé vidět právě v této session; testy hlídají jen přítomnost klíčových slov.
 
 ## 5. Další krok
-Počkat na rozhodnutí uživatele: tag 0.10.6 a plán pro menší session. Ověření: `git fetch origin main && git log --oneline -3 origin/main` ukazuje merge PR #43; po tagu `git ls-remote --tags origin 'honzapowers--v0.10.6'`.
+Počkat na rozhodnutí uživatele: tag 0.10.6, oprava cesty v budicím textu (0.10.7) a plán pro menší session. Ověření: `git fetch origin main && git log --oneline -3 origin/main` ukazuje merge PR #43; po tagu `git ls-remote --tags origin 'honzapowers--v0.10.6'`.
 
 Předávací věta pro novou session:
 
 ```
-Pracuj na své přidělené větvi. Nejdřív git fetch origin claude/exciting-goldberg-xg32yj. Pokud git rev-list --count HEAD ^origin/claude/exciting-goldberg-xg32yj ^origin/HEAD vrátí 0 (nemáš nic mimo staré a výchozí větve), založ ji ze staré: git checkout -B "$(git branch --show-current)" origin/claude/exciting-goldberg-xg32yj. Jinak nic nepřepisuj a napiš mi, co na větvi je. Pak si přečti docs/handover/2026-12-08-detach-po-handoveru.md.
+Pracuj na větvi claude/exciting-goldberg-xg32yj, push tam máš povolený. Přečti si docs/handover/2026-12-08-detach-po-handoveru.md.
 ```
 
 ## 6. Soubory a pořadí čtení
@@ -39,7 +40,7 @@ Pracuj na své přidělené větvi. Nejdřív git fetch origin claude/exciting-g
 4. `docs/vydani.md` pro tag.
 
 ## 7. Krátké retro
-- Kontext 85k → 148k (+62,5k), 57 odpovědí, 43 volání nástrojů, cache čtení 98 %; opakování ani přepisy bez změny: 0.
+- Kontext 85k → 173k (+88k), 76 odpovědí, cache čtení 98 %; opakování ani přepisy bez změny: 0.
 - Největší výstupy: `ReadNotifications` 24 kB (opakovaný text pravidel u událostí PR), `Bash` 22 kB a 17 kB.
 - Nález 1: každá událost PR přinesla dlouhý standardní text, 8× `ReadNotifications` ⇒ většina růstu kontextu; pravidlo `L3`, třída `one-off` (kontext PR sledování, ne chyba pluginu).
 - Nález 2: sledování PR po sloučení nepotřebuje žádný zásah, ale do té doby každé oznámení stálo jedno volání; vede to zpět k tomuto návrhu (odhlášení na konci), pravidlo `new`, třída `project`.
