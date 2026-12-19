@@ -1,5 +1,7 @@
 # Shared test helpers. Sourced by tests/test-*.sh.
 export LC_ALL=C
+# Tests may run inside a project session; its marker must not leak into them.
+unset CLAUDE_CODE_PROJECTS_SESSION
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[1]:-$0}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 FIXTURES="$SCRIPT_DIR/fixtures"

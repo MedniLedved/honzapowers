@@ -23,6 +23,10 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 
 input="$(cat 2>/dev/null)"
 
+# A project's chat session needs no handover: the platform summarizes it.
+pcwd="$(to_bash_path "$(json_string cwd)")"
+project_chat_session "${pcwd:-$PWD}" && exit 0
+
 transcript="$(to_bash_path "$(json_string transcript_path)")"
 [ -n "$transcript" ] && [ -f "$transcript" ] || exit 0
 

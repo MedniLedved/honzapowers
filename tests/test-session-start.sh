@@ -290,4 +290,48 @@ run_hook "$(input_for startup.json "$R")" "$TEST_ROOT"
 check_basics planmd-fallback
 has planmd-fallback "Plan: docs/plan.md (1 open tasks)"
 
+echo "Cloud: one repo one folder below the working directory"
+P="$TEST_ROOT/cloud1"; mkdir -p "$P"
+R="$(make_full_repo cloud1/app)"
+run_hook "$(input_for startup.json "$P")" "$TEST_ROOT"
+check_basics cloud1
+has cloud1 "Repo: app"
+has cloud1 "Branch: feature-x"
+has cloud1 "Handover: docs/handover/2026-11-08-topic.md"
+has cloud1 "with superpowers:executing-plans"
+has cloud1 "honzapowers:skilly-kdy-ktery"
+lacks cloud1 "not a git repo"
+
+echo "Cloud: two repos one folder below"
+P="$TEST_ROOT/cloud2"; mkdir -p "$P"
+make_full_repo cloud2/alpha >/dev/null
+D="$TEST_ROOT/cloud2/beta"; mkdir -p "$D" && git init -q "$D" && git -C "$D" symbolic-ref HEAD refs/heads/main
+run_hook "$(input_for startup.json "$P")" "$TEST_ROOT"
+check_basics cloud2
+has cloud2 "Repo alpha:"
+has cloud2 "Repo beta:"
+has cloud2 "  - Branch: feature-x"
+has cloud2 "  - Branch: main"
+has cloud2 "standing rules"
+
+echo "Project chat session (no repo anywhere): no policy, no repo state"
+P="$TEST_ROOT/chat"; mkdir -p "$P"
+OUT_IN="$(input_for startup.json "$P")"
+CLAUDE_CODE_PROJECTS_SESSION=1 run_hook "$OUT_IN" "$TEST_ROOT"
+check_basics chat
+has chat "project chat session without a repository"
+lacks chat "standing rules"
+lacks chat "Branch:"
+[ "${#CTX}" -lt 400 ] && pass "chat: short (${#CTX} chars)" || fail "chat: ${#CTX} chars"
+
+echo "Project thread with a repo below: full context"
+P="$TEST_ROOT/thread"; mkdir -p "$P"
+make_full_repo thread/app >/dev/null
+CLAUDE_CODE_PROJECTS_SESSION=1 run_hook "$(input_for startup.json "$P")" "$TEST_ROOT"
+check_basics thread
+has thread "standing rules"
+has thread "Repo: app"
+lacks thread "project chat session"
+
+
 summary session-start

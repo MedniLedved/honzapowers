@@ -322,6 +322,11 @@ run_stop_cloud() {
     });' 2>/dev/null)"
   DEC=$?
 }
+echo "stop cloud: a project's chat session (no repo here or below) never arms"
+CH="$TEST_ROOT/chat-dir"; mkdir -p "$CH"
+T="$TEST_ROOT/kc.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "udelej audit"
+OUT="$(cd "$CH" && env CLAUDE_CODE_REMOTE=true CLAUDE_CODE_PROJECTS_SESSION=1 bash "$HOOK" stop-cloud <"$(mk_input kc "$T")" 2>/dev/null)"
+[ -z "$OUT" ] && [ ! -e "$(st ah-pending kc)" ] && pass "stop cloud: project chat silent" || fail "stop cloud: project chat: $OUT"
 echo "stop cloud: arms the wake-up when eligible"
 T="$TEST_ROOT/k1.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "udelej audit"
 run_stop_cloud k1 "$T"

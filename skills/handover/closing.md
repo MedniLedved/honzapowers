@@ -22,3 +22,4 @@ round. Keep this order:
 End the final message with the ready sentence from SKILL.md § 3.5, alone in a
 fenced code block (the app shows a copy button), after the path, branch and
 commit line. Never only a pointer to the file ("see section 5").
+In a project thread the ready sentence goes to the coordinator (SKILL.md § 4), and the message to the user needs no code block.

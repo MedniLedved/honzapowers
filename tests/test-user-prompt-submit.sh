@@ -97,6 +97,16 @@ silent legacy-only-threshold-applies
 run_hook "$(make_input s-leg2 "$TR/reordered.jsonl")" env HONZAPOWERS_HANDOVER_TOKENS=50000 LEAN_WORKFLOW_HANDOVER_TOKENS=200000 HONZAPOWERS_HANDOVER_STEP=10000 bash
 noted both-set-honzapowers-wins "~101k"
 
+echo "Project chat session (no repo in cwd or below): silent"
+CH="$TEST_ROOT/chat-cwd"; mkdir -p "$CH"
+IN="$(make_input s-chat "$TR/valid.jsonl")"
+sed -i "s|\"cwd\":\"/x\"|\"cwd\":\"$(json_escape_path "$(native_path "$CH")")\"|" "$IN"
+run_hook "$IN" env CLAUDE_CODE_PROJECTS_SESSION=1 bash; silent project-chat
+mkdir -p "$CH/app" && git init -q "$CH/app"
+IN="$(make_input s-thread "$TR/valid.jsonl")"
+sed -i "s|\"cwd\":\"/x\"|\"cwd\":\"$(json_escape_path "$(native_path "$CH")")\"|" "$IN"
+run_hook "$IN" env CLAUDE_CODE_PROJECTS_SESSION=1 bash; noted project-thread "~120k"
+
 echo "Default threshold is 250k, then every +50k"
 run_hook "$(make_input s-def1 "$TR/valid.jsonl")" env -u HONZAPOWERS_HANDOVER_TOKENS bash
 silent default-120k

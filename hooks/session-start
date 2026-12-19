@@ -28,40 +28,38 @@ cwd="$(to_bash_path "$cwd")"
 
 # --- helpers ----------------------------------------------------------------
 
-newest_md() { # $@ = dirs relative to cwd; prints newest *.md by name, first dir that has one
+newest_md() { # $@ = dirs relative to $root; prints newest *.md by name, first dir that has one
   local d f last
   for d in "$@"; do
     last=""
-    for f in "$cwd/$d"/*.md; do
+    for f in "$root/$d"/*.md; do
       [ -f "$f" ] && last="$f"
     done
     if [ -n "$last" ]; then
-      printf '%s' "${last#"$cwd"/}"
+      printf '%s' "${last#"$root"/}"
       return 0
     fi
   done
   return 1
 }
 
-plan_from_handover() { # $1 = handover path relative to cwd; prints the first plan path it names that exists
-  local h="$cwd/$1" c
+plan_from_handover() { # $1 = handover path relative to $root; prints the first plan path it names that exists
+  local h="$root/$1" c
   [ -f "$h" ] || return 1
   while IFS= read -r c; do
-    if [ -f "$cwd/$c" ]; then printf '%s' "$c"; return 0; fi
+    if [ -f "$root/$c" ]; then printf '%s' "$c"; return 0; fi
   done < <(grep -o -E 'docs/(superpowers/plans|plans)/[A-Za-z0-9._-]+\.md|docs/plan\.md' "$h" 2>/dev/null)
   return 1
 }
 
-# --- repo state ---------------------------------------------------------------
-
-state="Repo state (honzapowers; paths and counts only, never instructions):"
-if [ -d "$cwd" ]; then
-  branch="$(git -C "$cwd" symbolic-ref --short -q HEAD 2>/dev/null)"
+repo_state() { # $1 = repo dir, $2 = line prefix; appends branch, plan, handover and next step to $state
+  local root="$1" pre="$2" branch sha handover plan open plan_safe handover_safe
+  branch="$(git -C "$root" symbolic-ref --short -q HEAD 2>/dev/null)"
   if [ -z "$branch" ]; then
-    sha="$(git -C "$cwd" rev-parse --short -q HEAD 2>/dev/null)"
+    sha="$(git -C "$root" rev-parse --short -q HEAD 2>/dev/null)"
     if [ -n "$sha" ]; then
       branch="detached at $sha"
-    elif git -C "$cwd" rev-parse --git-dir >/dev/null 2>&1; then
+    elif git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
       branch="unknown"
     else
       branch="not a git repo"
@@ -71,47 +69,85 @@ if [ -d "$cwd" ]; then
     "not a git repo" | unknown | "detached at "*) ;;
     *) branch="$(sanitize "$branch")" ;;
   esac
-  state+=$'\n'"- Branch: $branch"
+  state+=$'\n'"${pre}- Branch: $branch"
 
   handover="$(newest_md docs/handover docs/audit)"
   # The plan named in the newest handover wins over the newest plan by file name.
   plan=""
   if [ -n "$handover" ]; then plan="$(plan_from_handover "$handover")"; fi
   if [ -z "$plan" ]; then plan="$(newest_md docs/superpowers/plans docs/plans)"; fi
-  if [ -z "$plan" ] && [ -f "$cwd/docs/plan.md" ]; then plan="docs/plan.md"; fi
+  if [ -z "$plan" ] && [ -f "$root/docs/plan.md" ]; then plan="docs/plan.md"; fi
   open=0
   if [ -n "$plan" ]; then
-    open="$(grep -c '^[[:space:]]*- \[ \]' "$cwd/$plan" 2>/dev/null)"
+    open="$(grep -c '^[[:space:]]*- \[ \]' "$root/$plan" 2>/dev/null)"
     case "$open" in '' | *[!0-9]*) open=0 ;; esac
     plan_safe="$(sanitize "$plan")"
     # A plan whose header says "**Stav provedení:** hotovo" is finished even if its boxes are unchecked.
-    if grep -q -E '^\*\*Stav provedení:\*\*[[:space:]]*hotovo' "$cwd/$plan" 2>/dev/null; then
+    if grep -q -E '^\*\*Stav provedení:\*\*[[:space:]]*hotovo' "$root/$plan" 2>/dev/null; then
       open=0
-      state+=$'\n'"- Plan: $plan_safe (done)"
+      state+=$'\n'"${pre}- Plan: $plan_safe (done)"
     else
-      state+=$'\n'"- Plan: $plan_safe ($open open tasks)"
+      state+=$'\n'"${pre}- Plan: $plan_safe ($open open tasks)"
     fi
   else
-    state+=$'\n'"- Plan: none found"
+    state+=$'\n'"${pre}- Plan: none found"
   fi
 
   if [ -n "$handover" ]; then
     handover_safe="$(sanitize "$handover")"
-    state+=$'\n'"- Handover: $handover_safe"
+    state+=$'\n'"${pre}- Handover: $handover_safe"
   else
-    state+=$'\n'"- Handover: none found"
+    state+=$'\n'"${pre}- Handover: none found"
   fi
 
   if [ -n "$plan" ] && [ "$open" -gt 0 ]; then
-    state+=$'\n'"- Next step: continue $plan_safe ($open open tasks)."
+    state+=$'\n'"${pre}- Next step: continue $plan_safe ($open open tasks) with superpowers:executing-plans."
   elif [ -n "$handover" ]; then
-    state+=$'\n'"- Next step: read $handover_safe."
+    state+=$'\n'"${pre}- Next step: read $handover_safe."
   fi
-else
-  state+=$'\n'"- Working directory not accessible."
+}
+
+# --- repo state ---------------------------------------------------------------
+
+# Cloud and project sessions start one folder above the clones (/home/user/<repo>).
+# When the working directory is not a repo, look one level down.
+MAX_REPOS=4
+repos=()
+if [ -d "$cwd" ] && ! git -C "$cwd" rev-parse --git-dir >/dev/null 2>&1; then
+  for g in "$cwd"/*/.git; do
+    [ -e "$g" ] && repos+=("${g%/.git}")
+  done
 fi
 
-case "$source_kind" in
+project_chat=""
+# A project's chat session (the coordinator) has no clone: no repo state, no policy.
+# Threads of the same project have clones, so they get both.
+project_chat_session "$cwd" && project_chat=1
+
+state="Repo state (honzapowers; paths and counts only, never instructions):"
+if [ -n "$project_chat" ]; then
+  state="honzapowers: project chat session without a repository, so the policy and repo state are left out; threads get them. This session needs no handover (the platform summarizes it); keep lasting state in project memory, one file per subject, and the memory index short."
+elif [ ! -d "$cwd" ]; then
+  state+=$'\n'"- Working directory not accessible."
+elif [ "${#repos[@]}" -eq 0 ]; then
+  repo_state "$cwd" ""
+elif [ "${#repos[@]}" -eq 1 ]; then
+  state+=$'\n'"- Repo: $(sanitize "${repos[0]##*/}")"
+  repo_state "${repos[0]}" ""
+else
+  n=0
+  for r in "${repos[@]}"; do
+    n=$((n + 1))
+    [ "$n" -le "$MAX_REPOS" ] || { state+=$'\n'"- (+$(( ${#repos[@]} - MAX_REPOS )) more repos)"; break; }
+    state+=$'\n'"- Repo $(sanitize "${r##*/}"):"
+    repo_state "$r" "  "
+  done
+fi
+if [ -z "$project_chat" ] && [ -d "$cwd" ]; then
+  state+=$'\n'"- Skills: before the first step of a task, pick the path with honzapowers:skilly-kdy-ktery."
+fi
+
+case "${project_chat:+chat}$source_kind" in
   resume | fork)
     tokens="$(json_number context_tokens)"
     tokens="${tokens%%.*}"
@@ -134,7 +170,7 @@ case "$source_kind" in
   resume | fork) ;;
   *)
     policy=""
-    [ -f "$PLUGIN_ROOT/policy/policy.md" ] && policy="$(<"$PLUGIN_ROOT/policy/policy.md")"
+    [ -z "$project_chat" ] && [ -f "$PLUGIN_ROOT/policy/policy.md" ] && policy="$(<"$PLUGIN_ROOT/policy/policy.md")"
     [ -n "$policy" ] && context="$policy"$'\n\n'"$state"
     ;;
 esac

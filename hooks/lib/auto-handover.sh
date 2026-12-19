@@ -55,6 +55,10 @@ ah_eligible() { # <transcript> <state_dir> <key>; cheapest checks first
   ah_config
   [ "${HONZAPOWERS_AUTO_HANDOVER:-1}" = 0 ] && return 1
   ah_night_session "$1" "$2" "$3" && return 1
+  # A project's chat session needs no handover: the platform summarizes it.
+  local c
+  c="$(to_bash_path "$(json_string cwd)")"
+  project_chat_session "${c:-$PWD}" && return 1
   local tokens USAGE_FULL_SCAN=0
   tokens="$(last_context_tokens "$1")" || return 1
   case "$tokens" in '' | *[!0-9]*) return 1 ;; esac

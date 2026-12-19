@@ -9,3 +9,4 @@ The user is away and the prompt cache is about to expire. This overrides § 0 an
 - Locally: write the file, do not commit; the last line contains the question whether to commit the handover.
 - Detach (§ 5) applies unchanged and runs last, after the push (or after writing the file when no push is allowed). The waking text of this wake-up is a one-shot and needs no deletion.
 - Final message to the user (Czech): the line `Automatický handover před vypršením cache: <path>.`, then the ready sentence from § 3.5 alone in a fenced code block (copy button), never only a pointer to the file. Mention any unusual push (merge, conflict) after the block. Add the detach line (§ 5).
+- Project thread (the session has `mcp__hearthbot__message_coordinator`): post the final message with the thread's message tool, and ask the coordinator for a new thread as in SKILL.md § 4, unless the next step waits on the user.
