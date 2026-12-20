@@ -55,6 +55,10 @@ ah_eligible() { # <transcript> <state_dir> <key>; cheapest checks first
   ah_config
   [ "${HONZAPOWERS_AUTO_HANDOVER:-1}" = 0 ] && return 1
   ah_night_session "$1" "$2" "$3" && return 1
+  # A project's chat session needs no handover: the platform summarizes it.
+  local c
+  c="$(to_bash_path "$(json_string cwd)")"
+  project_chat_session "${c:-$PWD}" && return 1
   local tokens USAGE_FULL_SCAN=0
   tokens="$(last_context_tokens "$1")" || return 1
   case "$tokens" in '' | *[!0-9]*) return 1 ;; esac
@@ -106,4 +110,20 @@ ah_schedule_text() { # <key> <state_dir>; the instruction to schedule the single
 ah_arm_pending() { # <state_dir> <key>; records when the wake-up should arrive
   mkdir -p "$1" 2>/dev/null || return 1
   printf '%s\n' $(($(date +%s) + AH_MIN * 60)) >"$1/ah-pending-$2" 2>/dev/null
+}
+
+# --- cloud sessions without a local transcript -----------------------------------
+# In cloud and project sessions the hooks run in the tool container; the transcript
+# lives with the agent loop elsewhere, and the container (with CLAUDE_PLUGIN_DATA) is
+# recreated after a break. So this path keeps no state and reads no transcript: the
+# model measures the context with get_session and the wake-up carries its own rules.
+
+ah_remote_wake_message() {
+  ah_config
+  printf '%s' "$AH_MARKER wake (no transcript): If you scheduled a newer auto-handover wake-up after the one that delivered this message, or a handover already ran since the user's last message, end the turn silently. If a real user message (not an $AH_MARKER text) arrived after the turn that scheduled this wake-up, call send_later again with delay_minutes $AH_MIN, initiation own_followup, name \"auto-handover\" and this same message, then end silently. Otherwise call get_session (claude-code-remote) without arguments; if external_metadata.context_usage.used_tokens is below $AH_TOKENS, end silently. Otherwise: $(ah_handover_text)"
+}
+
+ah_remote_measure_text() {
+  ah_config
+  printf '%s' "$AH_MARKER Skip this in a nocni-beh night run. At the end of this turn, after your answer, call get_session (claude-code-remote) without arguments. If external_metadata.context_usage.used_tokens is at least $AH_TOKENS: cancel the auto-handover wake-up you scheduled earlier in this session, if one has not fired yet (delete_trigger with its trigger_id), then call send_later once with delay_minutes $AH_MIN, initiation own_followup, name \"auto-handover\", and as the message exactly the text between <<< and >>>: <<<$(ah_remote_wake_message)>>> Below $AH_TOKENS do nothing more. Do not mention any of this to the user."
 }

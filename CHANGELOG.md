@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 — 2026-12-20
+- **Automatický handover konečně běží i v cloudu a ve vláknech projektu.** Hooky tam běží v jiném kontejneru než smyčka agenta a soubor transkriptu u nich neexistuje, takže všechny části auto-handoveru dřív mlčky skončily (v noci 19./20. 12. se vlákno s kontextem 188k nepředalo). Bez transkriptu teď hook `UserPromptSubmit` požádá model, ať na konci tahu změří kontext přes `get_session` a při 120k a víc naplánuje jedno probuzení `send_later` za 55 min (dřívější zruší). Probuzení nese pravidla v sobě a nepotřebuje stav v kontejneru, který se po pauze zakládá znovu: když mezitím proběhl jiný tah, nic neudělá; jinak změří kontext a spustí handover.
+- **Hook najde repo i o složku níž.** V cloudu a v projektech začíná session v `/home/user` a klony leží v `/home/user/<repo>`. Hook `session-start` je teď najde (jedno i víc, nejvýš 4) a ukáže větev, plán a handover každého. Dřív hlásil „not a git repo“ a připomínka plánu se nikdy neukázala.
+- **Připomínka skillů už při startu.** Stav repa končí řádkem, ať se před prvním krokem projde `skilly-kdy-ktery`; „Next step“ u otevřeného plánu jmenuje `superpowers:executing-plans`.
+- **executing-plans je povinný krok** při provádění jakéhokoli souboru plánu, i krátkého ručního. `kontrola-planu` po každém souboru plánu, nejen po `writing-plans`. Ruční plán má mít úkoly `- [ ]`.
+- **pre-done i pro jednorázový skript nad produkčními daty**, který v diffu není; recenzent dostane text skriptu a krok zálohy.
+- **Projekty s vlákny** (`skilly-kdy-ktery/projekt.md`): vlákno po handoveru požádá koordinátora o nové vlákno (`message_coordinator`), kontext měří přes `get_session`, trvalá rozhodnutí ukládá do paměti projektu. Koordinátor nedělá handover; hooky ho poznají podle toho, že nemá žádné repo, a vynechají policy, stav repa, upozornění na velký kontext i auto-handover.
+- **Automatický handover ve vlákně šetří tokeny:** nebudí koordinátora ani nezakládá vlákno, které by čekalo se studenou cache. Zapíše do paměti projektu řádek „čeká na spuštění“ a vlákno se vyřeší; koordinátor ho založí, až mu napíšeš. Ruční handover zakládá nové vlákno hned.
+- **Handover** zapíše řádek `Skilly: …` (které skilly běžely), ať je retro vidí.
+- **Policy V1** (návrh k ručnímu vydání): řádek `🧩 Skill` patří ve vlákně projektu do odeslané zprávy.
+
 ## 0.10.7 — 2026-12-08
 - **Budicí text auto-handoveru přežije přejmenování složky pluginu.** Cestu ke skriptu `auto-handover` už nenese pevně: skript se hledá až při probuzení (nejnovější z `honzapowers` a `honzapowers~gN`). Dřív po synchronizaci pluginu uprostřed čekání kontrola skončila `No such file or directory` (kód 127) a automatický handover se neudělal. Nové testy ověřují běh z původní složky, z `~g2` i výběr `~g10` před `~g2`.
 - Policy beze změny.

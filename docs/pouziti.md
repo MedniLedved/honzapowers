@@ -50,6 +50,11 @@ Cache promptu s TTL 1 h po hodině nečinnosti vyprší a obnova session pak sto
 - **Souběh s idle compaction:** lokálně může po hodině proběhnout i ta (~0,2 $); handover se dělá i tak.
 - Po návratu založ novou session s předávací větou z oddílu Další krok.
 
+## Práce v projektu s vlákny
+V projektu Claude Code mluvíš s koordinátorem v projektovém chatu a ten zakládá vlákna. Plugin se tam chová takto:
+- **Vlákno** dostane policy i stav repa (hook najde klon v `/home/user/<repo>`). Na konci kroku napíše kontext změřený přes `get_session` a doporučí, jestli pokračovat. Po ručním handoveru sám požádá koordinátora o nové vlákno; nic nekopíruješ. Po automatickém handoveru (když nejsi u počítače) koordinátora nebudí, jen zapíše do paměti projektu „čeká na spuštění“; až se vrátíš, napiš do projektového chatu „pokračuj“. Rozhodnutí, která platí dál (třeba „soubor kritérií nechci“), uloží do paměti projektu, aby se další vlákno neptalo znovu.
+- **Koordinátor** handover nepotřebuje: platforma ho sama nahrazuje novým se shrnutím chatu, vláken a paměti projektu. Jeho trvalá paměť je paměť projektu. Hooky ho poznají podle toho, že nemá žádné repo, a nic zbytečného mu nevkládají. Co můžeš ovlivnit ty: krátký rejstřík paměti (`MEMORY.md` jen s odkazy), protože se načítá do každého vlákna i do koordinátora.
+
 ## Nastavení
 - `HONZAPOWERS_AUTO_HANDOVER` – `0` vypne automatický handover.
 - `HONZAPOWERS_AUTO_HANDOVER_TOKENS` – nejnižší kontext pro automatický handover (výchozí 120000).

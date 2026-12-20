@@ -49,3 +49,15 @@ escape_for_json() {
   s="${s//[$'\001'-$'\037']/}"
   printf '%s' "$s"
 }
+
+has_repo_here_or_below() { # $1 = dir; succeeds when it or a direct subfolder is a git repo
+  local g
+  git -C "$1" rev-parse --git-dir >/dev/null 2>&1 && return 0
+  for g in "$1"/*/.git; do [ -e "$g" ] && return 0; done
+  return 1
+}
+
+project_chat_session() { # $1 = dir; succeeds in a project's chat session (the coordinator)
+  # Project threads and the chat look alike in the environment; only the chat has no clone.
+  [ "${CLAUDE_CODE_PROJECTS_SESSION:-}" = 1 ] && [ -d "$1" ] && ! has_repo_here_or_below "$1"
+}

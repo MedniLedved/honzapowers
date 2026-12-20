@@ -244,6 +244,30 @@ run_prompt p4 "$T" "hi"; silent_prompt "prompt: below threshold silent"
 T="$TEST_ROOT/p5.jsonl"; mk_transcript "$T" 130000 5m "ahoj" "x"
 run_prompt p5 "$T" "hi"; silent_prompt "prompt: 5m ttl silent"
 
+echo "prompt: cloud without a local transcript"
+NT="$TEST_ROOT/missing-transcript.jsonl"
+run_prompt r1 "$NT" "hi $SENTINEL"
+[ "$JSON_OK" -eq 0 ] && pass "remote: json valid" || fail "remote: json ($JSON_OK): ${OUT:0:200}"
+for needle in "get_session" "used_tokens" "120000" "send_later" "delay_minutes 55" "delete_trigger" "wake (no transcript)" "honzapowers:handover" "<<<" ">>>" "If a real user message" "nocni-beh"; do
+  case "$CTX" in *"$needle"*) pass "remote: context has '$needle'" ;; *) fail "remote: context lacks '$needle': $CTX" ;; esac
+done
+case "$CTX" in *" check '"*) fail "remote: must not point to the stateful check" ;; *) pass "remote: no stateful check" ;; esac
+[[ "$OUT" == *"$SENTINEL"* ]] && fail "remote: sentinel leak" || pass "remote: no sentinel leak"
+[ -e "$(st ah-pending r1)" ] && fail "remote: wrote state" || pass "remote: no state written"
+run_prompt r2 "$NT" "hi" HONZAPOWERS_AUTO_HANDOVER_TOKENS=90000 HONZAPOWERS_AUTO_HANDOVER_MIN=40
+case "$CTX" in *"90000"*"delay_minutes 40"*) pass "remote: env thresholds" ;; *) fail "remote: env thresholds: $CTX" ;; esac
+run_prompt r3 "$NT" "hi" HONZAPOWERS_AUTO_HANDOVER=0; silent_prompt "remote: disabled silent"
+run_prompt r4 "$NT" "[honzapowers auto-handover] wake (no transcript): x"; silent_prompt "remote: own wake silent"
+run_prompt r5 "$NT" "spust honzapowers:nocni-beh docs/noc.md"; silent_prompt "remote: night run silent"
+OUT="$(printf '{"session_id":"r6","transcript_path":"%s","prompt":"hi"}' "$NT" | env -u CLAUDE_CODE_REMOTE bash "$HOOK" prompt 2>/dev/null)"
+[ -z "$OUT" ] && pass "remote: local without transcript silent" || fail "remote: local silent"
+CHAT="$TEST_ROOT/chat-r7"; mkdir -p "$CHAT"
+OUT="$(cd "$CHAT" && printf '{"session_id":"r7","transcript_path":"%s","prompt":"hi"}' "$NT" | env CLAUDE_CODE_REMOTE=true CLAUDE_CODE_PROJECTS_SESSION=1 bash "$HOOK" prompt 2>/dev/null)"
+[ -z "$OUT" ] && pass "remote: project chat (no repo) silent" || fail "remote: project chat silent: ${OUT:0:120}"
+THR="$TEST_ROOT/thread-r8"; mkdir -p "$THR/repo"; git -C "$THR/repo" init -q
+OUT="$(cd "$THR" && printf '{"session_id":"r8","transcript_path":"%s","prompt":"hi"}' "$NT" | env CLAUDE_CODE_REMOTE=true CLAUDE_CODE_PROJECTS_SESSION=1 bash "$HOOK" prompt 2>/dev/null)"
+case "$OUT" in *get_session*) pass "remote: project thread (repo below) asks" ;; *) fail "remote: project thread: ${OUT:0:120}" ;; esac
+
 # --- check mode --------------------------------------------------------------
 # run_check <key> [env...]; sets OUT, CODE
 run_check() {
@@ -322,6 +346,11 @@ run_stop_cloud() {
     });' 2>/dev/null)"
   DEC=$?
 }
+echo "stop cloud: a project's chat session (no repo here or below) never arms"
+CH="$TEST_ROOT/chat-dir"; mkdir -p "$CH"
+T="$TEST_ROOT/kc.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "udelej audit"
+OUT="$(cd "$CH" && env CLAUDE_CODE_REMOTE=true CLAUDE_CODE_PROJECTS_SESSION=1 bash "$HOOK" stop-cloud <"$(mk_input kc "$T")" 2>/dev/null)"
+[ -z "$OUT" ] && [ ! -e "$(st ah-pending kc)" ] && pass "stop cloud: project chat silent" || fail "stop cloud: project chat: $OUT"
 echo "stop cloud: arms the wake-up when eligible"
 T="$TEST_ROOT/k1.jsonl"; mk_transcript "$T" 130000 1h "ahoj" "udelej audit"
 run_stop_cloud k1 "$T"

@@ -32,7 +32,7 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/session-metrics" --session "${CLAUDE_SES
 
 ## 3. Sections
 1. **Identity and goal**: project, repo, branch, phase; how the user wants to work (language, phases, approvals) if the project files do not already say it.
-2. **Done this session**: each result with its evidence (command and its result, commit, PR link).
+2. **Done this session**: each result with its evidence (command and its result, commit, PR link). End with one line `Skilly: …` naming the skills that ran (or `žádné`), so a retro can see which ones fired.
 3. **Decisions**: what the user approved or rejected, and why; decisions and open items from a Superpowers plan's progress log, carried over before it is deleted.
 4. **Open items and gates**: what is unfinished, what § 5 will release, what waits on the user (credentials, destructive or production steps, pushes to shared or default branches). If a plan file is finished, propose adding `**Stav provedení:** hotovo, <what and where released>` to its header (boxes may stay unchecked). Propose only, never edit the plan unasked.
 5. **Next step**: the concrete first action and its verification command. End it with a ready sentence in Czech for the user to paste as the first message of the new session, naming the branch from `git branch --show-current` (never invented). Choose it before the handover commit (§ 4), which would count as unmerged work:
@@ -48,6 +48,7 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/session-metrics" --session "${CLAUDE_SES
 - In a cloud session the container is lost when the session ends, and the environment's stop hook asks for a commit after every turn: commit and push the handover file alone, without asking, to the task's working branch or the session-assigned branch. Then report the path, branch and commit in one line and offer to revert it. A push to `main`, a shared branch or another person's branch stays a gate (G1): ask first.
 - Locally, do not commit on your own, even if project rules allow it. Report the path in one line and ask once: "Commit the handover?" Commit only after an explicit yes.
 - Then propose a fresh session (or `/clear`).
+- **Project thread** (the session has `mcp__hearthbot__message_coordinator`): instead of proposing a fresh session, ask the coordinator for a new thread as `skilly-kdy-ktery/projekt.md` says (title, ready sentence, handover path), then tell the user in one short message.
 
 ## 5. Detach
 Last step: follow `detach.md` (read in § 0).

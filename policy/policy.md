@@ -22,7 +22,7 @@ S2 Work classes: trivial = no skill, bounded = no spec file, architectural = ful
 S4 Worktrees only locally and only if the project wants them; project git rules override finishing-a-development-branch.
 S5 Before a Superpowers plan's progress log is deleted, copy its decisions and open items into the handover; propose it (pre-done first), never start it unasked except on the auto-handover wake-up.
 S6 Visual companion only on request.
-V1 Start each answer that used a skill with "> **🧩 Skill: <name>** – <what it did>"; end finished work with "**Použité skilly:** …" (or "žádné").
+V1 Start each answer (in a project thread: the posted message) that used a skill with "> **🧩 Skill: <name>** – <what it did>"; end finished work with "**Použité skilly:** …" (or "žádné").
 
 F1 Without Superpowers: plan mode -> plan (files, tests, verification) -> one task and one commit at a time -> verify -> fresh-context review.
 

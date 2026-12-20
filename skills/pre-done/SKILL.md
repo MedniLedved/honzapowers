@@ -1,6 +1,6 @@
 ---
 name: pre-done
-description: Use when about to claim done, open a PR or take an irreversible step (production release, migration) on architectural work, data deletion or a shared interface change (see skilly-kdy-ktery), to have a fresh-context reviewer check the diff and walk UI flows. Not for trivial or docs-only changes.
+description: Use when about to claim done, open a PR or take an irreversible step (release, migration, one-off script on production data) on architectural work, data deletion or overwrite, or a shared interface change (see skilly-kdy-ktery), for a fresh-context review. Not for trivial or docs-only work.
 ---
 
 # Pre-done check
@@ -10,6 +10,7 @@ review of fully green branches still finds Critical and Important defects. Run t
 
 ## 1. List what the diff is judged against
 - The user's request, in a few bullets (what must be true when done).
+- For a one-off script or command against production data: its full text and the backup or undo step; the reviewer reads them instead of a diff.
 - The project's own rules: grep `AGENTS.md` / `CLAUDE.md` for the rules that
   apply to the touched files (gates, forbidden actions, code and DB rules).
 
