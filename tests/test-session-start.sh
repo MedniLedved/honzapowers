@@ -322,7 +322,7 @@ check_basics cloud5
 has cloud5 "standing rules"
 has cloud5 "Repo delta-service:"
 has cloud5 "(+1 more repos)"
-has cloud5 "honzapowers:skilly-kdy-ktery"
+has cloud5 "Skills: before the first step"
 
 echo "Project chat session (no repo anywhere): no policy, no repo state"
 P="$TEST_ROOT/chat"; mkdir -p "$P"

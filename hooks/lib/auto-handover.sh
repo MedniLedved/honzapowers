@@ -120,7 +120,7 @@ ah_arm_pending() { # <state_dir> <key>; records when the wake-up should arrive
 
 ah_remote_wake_message() {
   ah_config
-  printf '%s' "$AH_MARKER wake (no transcript): If you scheduled a newer auto-handover wake-up after the one that delivered this message, or a handover already ran since the user's last message, end the turn silently. If the user wrote after the turn that scheduled this wake-up, call send_later again with delay_minutes $AH_MIN, initiation own_followup, name \"auto-handover\" and this same message, then end silently. Otherwise call get_session (claude-code-remote) without arguments; if external_metadata.context_usage.used_tokens is below $AH_TOKENS, end silently. Otherwise: $(ah_handover_text)"
+  printf '%s' "$AH_MARKER wake (no transcript): If you scheduled a newer auto-handover wake-up after the one that delivered this message, or a handover already ran since the user's last message, end the turn silently. If a real user message (not an $AH_MARKER text) arrived after the turn that scheduled this wake-up, call send_later again with delay_minutes $AH_MIN, initiation own_followup, name \"auto-handover\" and this same message, then end silently. Otherwise call get_session (claude-code-remote) without arguments; if external_metadata.context_usage.used_tokens is below $AH_TOKENS, end silently. Otherwise: $(ah_handover_text)"
 }
 
 ah_remote_measure_text() {

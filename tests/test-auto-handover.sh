@@ -248,7 +248,7 @@ echo "prompt: cloud without a local transcript"
 NT="$TEST_ROOT/missing-transcript.jsonl"
 run_prompt r1 "$NT" "hi $SENTINEL"
 [ "$JSON_OK" -eq 0 ] && pass "remote: json valid" || fail "remote: json ($JSON_OK): ${OUT:0:200}"
-for needle in "get_session" "used_tokens" "120000" "send_later" "delay_minutes 55" "delete_trigger" "wake (no transcript)" "honzapowers:handover" "<<<" ">>>" "If the user wrote after" "nocni-beh"; do
+for needle in "get_session" "used_tokens" "120000" "send_later" "delay_minutes 55" "delete_trigger" "wake (no transcript)" "honzapowers:handover" "<<<" ">>>" "If a real user message" "nocni-beh"; do
   case "$CTX" in *"$needle"*) pass "remote: context has '$needle'" ;; *) fail "remote: context lacks '$needle': $CTX" ;; esac
 done
 case "$CTX" in *" check '"*) fail "remote: must not point to the stateful check" ;; *) pass "remote: no stateful check" ;; esac
