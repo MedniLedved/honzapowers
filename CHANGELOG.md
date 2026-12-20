@@ -6,6 +6,7 @@
 - **executing-plans je povinný krok** při provádění jakéhokoli souboru plánu, i krátkého ručního. `kontrola-planu` po každém souboru plánu, nejen po `writing-plans`. Ruční plán má mít úkoly `- [ ]`.
 - **pre-done i pro jednorázový skript nad produkčními daty**, který v diffu není; recenzent dostane text skriptu a krok zálohy.
 - **Projekty s vlákny** (`skilly-kdy-ktery/projekt.md`): vlákno po handoveru požádá koordinátora o nové vlákno (`message_coordinator`), kontext měří přes `get_session`, trvalá rozhodnutí ukládá do paměti projektu. Koordinátor nedělá handover; hooky ho poznají podle toho, že nemá žádné repo, a vynechají policy, stav repa, upozornění na velký kontext i auto-handover.
+- **Automatický handover ve vlákně šetří tokeny:** nebudí koordinátora ani nezakládá vlákno, které by čekalo se studenou cache. Zapíše do paměti projektu řádek „čeká na spuštění“ a vlákno se vyřeší; koordinátor ho založí, až mu napíšeš. Ruční handover zakládá nové vlákno hned.
 - **Handover** zapíše řádek `Skilly: …` (které skilly běžely), ať je retro vidí.
 - **Policy V1** (návrh k ručnímu vydání): řádek `🧩 Skill` patří ve vlákně projektu do odeslané zprávy.
 
