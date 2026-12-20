@@ -8,7 +8,7 @@ set -u
 export LC_ALL=C
 trap 'exit 0' EXIT
 
-MAX_CONTEXT=3800   # total additionalContext cap: policy <= 3200 + state (chars)
+MAX_CONTEXT=5200   # total additionalContext cap: policy <= 3200 + state for up to 4 repos (chars)
 RESUME_TOKENS="${HONZAPOWERS_RESUME_TOKENS:-${LEAN_WORKFLOW_RESUME_TOKENS:-50000}}"
 case "$RESUME_TOKENS" in '' | *[!0-9]*) RESUME_TOKENS=50000 ;; esac
 

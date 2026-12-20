@@ -7,7 +7,7 @@ set -uo pipefail
 HOOK="$REPO_ROOT/hooks/session-start"
 WRAPPER="$REPO_ROOT/hooks/run-hook.cmd"
 POLICY_MARKER="standing rules"
-MAX_CONTEXT_CHARS=3800
+MAX_CONTEXT_CHARS=5200
 MAX_POLICY_CHARS=3200
 
 # Fill __CWD__ in a fixture with a JSON-escaped native path.
@@ -313,6 +313,16 @@ has cloud2 "Repo beta:"
 has cloud2 "  - Branch: feature-x"
 has cloud2 "  - Branch: main"
 has cloud2 "standing rules"
+
+echo "Cloud: five repos, four shown, nothing cut"
+P="$TEST_ROOT/cloud5"; mkdir -p "$P"
+for r in alpha-service beta-service gamma-service delta-service epsilon-service; do make_full_repo "cloud5/$r" >/dev/null; done
+run_hook "$(input_for startup.json "$P")" "$TEST_ROOT"
+check_basics cloud5
+has cloud5 "standing rules"
+has cloud5 "Repo delta-service:"
+has cloud5 "(+1 more repos)"
+has cloud5 "honzapowers:skilly-kdy-ktery"
 
 echo "Project chat session (no repo anywhere): no policy, no repo state"
 P="$TEST_ROOT/chat"; mkdir -p "$P"

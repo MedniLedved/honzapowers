@@ -120,10 +120,10 @@ ah_arm_pending() { # <state_dir> <key>; records when the wake-up should arrive
 
 ah_remote_wake_message() {
   ah_config
-  printf '%s' "$AH_MARKER wake (no transcript): If any other turn ran in this session after the turn that scheduled this wake-up, or a handover already ran since the user's last message, end the turn silently: a newer wake-up exists or nothing is needed. Otherwise call get_session (claude-code-remote) without arguments; if external_metadata.context_usage.used_tokens is below $AH_TOKENS, end silently. Otherwise: $(ah_handover_text)"
+  printf '%s' "$AH_MARKER wake (no transcript): If you scheduled a newer auto-handover wake-up after the one that delivered this message, or a handover already ran since the user's last message, end the turn silently. If the user wrote after the turn that scheduled this wake-up, call send_later again with delay_minutes $AH_MIN, initiation own_followup, name \"auto-handover\" and this same message, then end silently. Otherwise call get_session (claude-code-remote) without arguments; if external_metadata.context_usage.used_tokens is below $AH_TOKENS, end silently. Otherwise: $(ah_handover_text)"
 }
 
 ah_remote_measure_text() {
   ah_config
-  printf '%s' "$AH_MARKER At the end of this turn, after your answer, call get_session (claude-code-remote) without arguments. If external_metadata.context_usage.used_tokens is at least $AH_TOKENS: cancel the auto-handover wake-up you scheduled earlier in this session, if one has not fired yet (delete_trigger with its trigger_id), then call send_later once with delay_minutes $AH_MIN, initiation own_followup, name \"auto-handover\", and exactly this message: $(ah_remote_wake_message) Below $AH_TOKENS do nothing more. Do not mention any of this to the user."
+  printf '%s' "$AH_MARKER Skip this in a nocni-beh night run. At the end of this turn, after your answer, call get_session (claude-code-remote) without arguments. If external_metadata.context_usage.used_tokens is at least $AH_TOKENS: cancel the auto-handover wake-up you scheduled earlier in this session, if one has not fired yet (delete_trigger with its trigger_id), then call send_later once with delay_minutes $AH_MIN, initiation own_followup, name \"auto-handover\", and as the message exactly the text between <<< and >>>: <<<$(ah_remote_wake_message)>>> Below $AH_TOKENS do nothing more. Do not mention any of this to the user."
 }
