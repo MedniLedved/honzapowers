@@ -1,6 +1,7 @@
 # Changelog
 
-## Nevydáno (návrh, větev claude/project-thread-ntdl5v)
+## 0.11.0 — 2026-12-20
+- **Automatický handover konečně běží i v cloudu a ve vláknech projektu.** Hooky tam běží v jiném kontejneru než smyčka agenta a soubor transkriptu u nich neexistuje, takže všechny části auto-handoveru dřív mlčky skončily (v noci 19./20. 12. se vlákno s kontextem 188k nepředalo). Bez transkriptu teď hook `UserPromptSubmit` požádá model, ať na konci tahu změří kontext přes `get_session` a při 120k a víc naplánuje jedno probuzení `send_later` za 55 min (dřívější zruší). Probuzení nese pravidla v sobě a nepotřebuje stav v kontejneru, který se po pauze zakládá znovu: když mezitím proběhl jiný tah, nic neudělá; jinak změří kontext a spustí handover.
 - **Hook najde repo i o složku níž.** V cloudu a v projektech začíná session v `/home/user` a klony leží v `/home/user/<repo>`. Hook `session-start` je teď najde (jedno i víc, nejvýš 4) a ukáže větev, plán a handover každého. Dřív hlásil „not a git repo“ a připomínka plánu se nikdy neukázala.
 - **Připomínka skillů už při startu.** Stav repa končí řádkem, ať se před prvním krokem projde `skilly-kdy-ktery`; „Next step“ u otevřeného plánu jmenuje `superpowers:executing-plans`.
 - **executing-plans je povinný krok** při provádění jakéhokoli souboru plánu, i krátkého ručního. `kontrola-planu` po každém souboru plánu, nejen po `writing-plans`. Ruční plán má mít úkoly `- [ ]`.

@@ -7,7 +7,9 @@
 #            expire it exits 2, which wakes the session with a handover request.
 # stop-cloud (Stop hook, synchronous, cloud only): once the session is eligible,
 #            blocks the Stop and asks the model to schedule one send_later wake-up.
-# prompt     (UserPromptSubmit, cloud only): the same request as a backup.
+# prompt     (UserPromptSubmit, cloud only): the same request as a backup. Without a
+#            local transcript (cloud tool container) it asks the model to measure the
+#            context with get_session and schedule a self-contained wake-up.
 # check      (run by the model after the cloud wake-up): hand over, reschedule or nothing.
 # Never prints transcript or prompt content. No network, no jq, state only in
 # CLAUDE_PLUGIN_DATA (fallback: private per-user temp dir).
@@ -113,13 +115,27 @@ mode_prompt() { # cloud only: ask the model to schedule one wake-up with send_la
   case "$input" in
     *'"prompt":"<task-notification>'* | *"$AH_MARKER"*) exit 0 ;;
   esac
-  [ -n "$transcript" ] && [ -f "$transcript" ] && [ -n "$key" ] || exit 0
+  if [ -z "$transcript" ] || [ ! -f "$transcript" ]; then
+    mode_prompt_remote
+    exit 0
+  fi
+  [ -n "$key" ] || exit 0
   ah_pending_fresh "$state_dir" "$key" && exit 0
   ah_eligible "$transcript" "$state_dir" "$key" || exit 0
   ah_arm_pending "$state_dir" "$key" || exit 0
   printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}\n' \
     "$(escape_for_json "$(ah_schedule_text "$key" "$state_dir")")"
   exit 0
+}
+
+mode_prompt_remote() { # cloud without a local transcript: the model measures and schedules
+  [ "${HONZAPOWERS_AUTO_HANDOVER:-1}" = 0 ] && return 0
+  case "$input" in *honzapowers:nocni-beh*) return 0 ;; esac
+  local c
+  c="$(to_bash_path "$(json_string cwd)")"
+  project_chat_session "${c:-$PWD}" && return 0
+  printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}\n' \
+    "$(escape_for_json "$(ah_remote_measure_text)")"
 }
 
 mode_check() { # <key> <state_dir>: run by the model after a cloud wake-up; prints what to do

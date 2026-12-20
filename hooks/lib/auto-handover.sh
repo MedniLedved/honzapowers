@@ -111,3 +111,19 @@ ah_arm_pending() { # <state_dir> <key>; records when the wake-up should arrive
   mkdir -p "$1" 2>/dev/null || return 1
   printf '%s\n' $(($(date +%s) + AH_MIN * 60)) >"$1/ah-pending-$2" 2>/dev/null
 }
+
+# --- cloud sessions without a local transcript -----------------------------------
+# In cloud and project sessions the hooks run in the tool container; the transcript
+# lives with the agent loop elsewhere, and the container (with CLAUDE_PLUGIN_DATA) is
+# recreated after a break. So this path keeps no state and reads no transcript: the
+# model measures the context with get_session and the wake-up carries its own rules.
+
+ah_remote_wake_message() {
+  ah_config
+  printf '%s' "$AH_MARKER wake (no transcript): If any other turn ran in this session after the turn that scheduled this wake-up, or a handover already ran since the user's last message, end the turn silently: a newer wake-up exists or nothing is needed. Otherwise call get_session (claude-code-remote) without arguments; if external_metadata.context_usage.used_tokens is below $AH_TOKENS, end silently. Otherwise: $(ah_handover_text)"
+}
+
+ah_remote_measure_text() {
+  ah_config
+  printf '%s' "$AH_MARKER At the end of this turn, after your answer, call get_session (claude-code-remote) without arguments. If external_metadata.context_usage.used_tokens is at least $AH_TOKENS: cancel the auto-handover wake-up you scheduled earlier in this session, if one has not fired yet (delete_trigger with its trigger_id), then call send_later once with delay_minutes $AH_MIN, initiation own_followup, name \"auto-handover\", and exactly this message: $(ah_remote_wake_message) Below $AH_TOKENS do nothing more. Do not mention any of this to the user."
+}
